@@ -1,0 +1,26 @@
+import request from '@/utils/request'
+import type { MessageVO, SessionVO, PageResult } from '@/types'
+
+export const messageApi = {
+  // 发送消息
+  send: (data: { receiverId: number; content: string; type?: string; goodsId?: number }) =>
+    request.post<any, null>('/message/send', data),
+
+  // 会话列表
+  sessions: () =>
+    request.get<any, SessionVO[]>('/message/sessions'),
+
+  // 会话消息记录
+  sessionMessages: (sessionId: string, page = 1, size = 20) =>
+    request.get<any, PageResult<MessageVO>>(`/message/session/${sessionId}`, {
+      params: { page, size },
+    }),
+
+  // 标记已读
+  markRead: (sessionId: string) =>
+    request.put<any, null>(`/message/session/${sessionId}/read`),
+
+  // 未读数
+  unreadCount: () =>
+    request.get<any, number>('/message/unread'),
+}

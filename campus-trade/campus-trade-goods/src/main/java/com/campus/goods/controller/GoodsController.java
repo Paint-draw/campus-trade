@@ -1,0 +1,91 @@
+package com.campus.goods.controller;
+
+import com.campus.common.constant.CommonConstants;
+import com.campus.common.result.PageResult;
+import com.campus.common.result.Result;
+import com.campus.goods.dto.GoodsPublishDTO;
+import com.campus.goods.dto.GoodsQueryDTO;
+import com.campus.goods.service.GoodsService;
+import com.campus.goods.service.OssService;
+import com.campus.goods.vo.GoodsVO;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@Tag(name = "商品接口")
+@RestController
+@RequestMapping("/goods")
+@RequiredArgsConstructor
+public class GoodsController {
+
+    private final GoodsService goodsService;
+    private final OssService ossService;
+
+    @Operation(summary = "发布商品")
+    @PostMapping("/publish")
+    public Result<Long> publish(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @Valid @RequestBody GoodsPublishDTO dto) {
+        return Result.success(goodsService.publish(userId, dto));
+    }
+
+    @Operation(summary = "商品详情")
+    @GetMapping("/detail/{goodsId}")
+    public Result<GoodsVO> detail(@PathVariable Long goodsId) {
+        return Result.success(goodsService.getGoodsDetail(goodsId));
+    }
+
+    @Operation(summary = "商品列表/搜索")
+    @GetMapping("/list")
+    public Result<PageResult<GoodsVO>> list(GoodsQueryDTO dto) {
+        return Result.success(goodsService.queryGoods(dto));
+    }
+
+    @Operation(summary = "我发布的商品")
+    @GetMapping("/my")
+    public Result<PageResult<GoodsVO>> myGoods(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @RequestParam(name = "page", defaultValue = "1") Integer page,
+            @RequestParam(name = "size", defaultValue = "10") Integer size) {
+        return Result.success(goodsService.getMyGoods(userId, page, size));
+    }
+
+    @Operation(summary = "修改商品")
+    @PutMapping("/{goodsId}")
+    public Result<Void> update(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @PathVariable Long goodsId,
+            @Valid @RequestBody GoodsPublishDTO dto) {
+        goodsService.updateGoods(userId, goodsId, dto);
+        return Result.success();
+    }
+
+    @Operation(summary = "下架商品")
+    @PutMapping("/{goodsId}/off")
+    public Result<Void> offShelf(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @PathVariable Long goodsId) {
+        goodsService.offShelf(userId, goodsId);
+        return Result.success();
+    }
+
+    @Operation(summary = "上架商品")
+    @PutMapping("/{goodsId}/on")
+    public Result<Void> onShelf(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @PathVariable Long goodsId) {
+        goodsService.onShelf(userId, goodsId);
+        return Result.success();
+    }
+
+    @Operation(summary = "上传商品图片")
+    @PostMapping("/image/upload")
+    public Result<String> uploadImage(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @RequestParam(name = "file") MultipartFile file) {
+        return Result.success(ossService.upload(file));
+    }
+}

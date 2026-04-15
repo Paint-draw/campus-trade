@@ -1,0 +1,91 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/',
+      component: () => import('@/components/Layout.vue'),
+      children: [
+        { path: '', redirect: '/home' },
+        { path: 'home', name: 'Home', component: () => import('@/views/goods/GoodsList.vue') },
+        { path: 'goods/:id', name: 'GoodsDetail', component: () => import('@/views/goods/GoodsDetail.vue') },
+        {
+          path: 'publish',
+          name: 'Publish',
+          component: () => import('@/views/goods/GoodsPublish.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'order',
+          name: 'Order',
+          component: () => import('@/views/order/OrderList.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'order/:id',
+          name: 'OrderDetail',
+          component: () => import('@/views/order/OrderDetail.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'message',
+          name: 'Message',
+          component: () => import('@/views/message/MessageList.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'message/:sessionId',
+          name: 'MessageChat',
+          component: () => import('@/views/message/ChatWindow.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'profile',
+          name: 'Profile',
+          component: () => import('@/views/user/Profile.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'my-goods',
+          name: 'MyGoods',
+          component: () => import('@/views/goods/MyGoods.vue'),
+          meta: { requiresAuth: true },
+        },
+      ],
+    },
+    {
+      path: '/login',
+      name: 'Login',
+      component: () => import('@/views/user/Login.vue'),
+      // 已登录时访问 /login，直接跳转到首页
+      beforeEnter: () => {
+        const userStore = useUserStore()
+        if (userStore.isLogin) return { path: '/home' }
+      },
+    },
+    {
+      path: '/register',
+      name: 'Register',
+      component: () => import('@/views/user/Register.vue'),
+      beforeEnter: () => {
+        const userStore = useUserStore()
+        if (userStore.isLogin) return { path: '/home' }
+      },
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/home' },
+  ],
+})
+
+// 全局路由守卫
+router.beforeEach((to) => {
+  const userStore = useUserStore()
+
+  // 需要登录的页面，未登录则跳转到登录页，并记录来源路径
+  if (to.meta.requiresAuth && !userStore.isLogin) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+})
+
+export default router

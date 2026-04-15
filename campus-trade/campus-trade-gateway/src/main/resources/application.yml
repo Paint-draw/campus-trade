@@ -1,0 +1,84 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: campus-trade-gateway
+  config:
+    import: optional:nacos:${spring.application.name}.yaml
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.62.134:8848
+        namespace: public
+      config:
+        server-addr: 192.168.62.134:8848
+        file-extension: yaml
+        import-check:
+          enabled: false
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # 用户服务
+        - id: user-service
+          uri: lb://campus-trade-user
+          predicates:
+            - Path=/api/user/**
+          filters:
+            - StripPrefix=1
+        # 商品服务
+        - id: goods-service
+          uri: lb://campus-trade-goods
+          predicates:
+            - Path=/api/goods/**
+          filters:
+            - StripPrefix=1
+        # 订单服务
+        - id: order-service
+          uri: lb://campus-trade-order
+          predicates:
+            - Path=/api/order/**
+          filters:
+            - StripPrefix=1
+        # 消息服务
+        - id: message-service
+          uri: lb://campus-trade-message
+          predicates:
+            - Path=/api/message/**
+          filters:
+            - StripPrefix=1
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+
+# JWT 配置
+jwt:
+  secret: campus-trade-secret-key-must-be-at-least-256-bits
+  expiration: 604800000  # 7天(ms)
+
+# 白名单路径（不需要Token）
+security:
+  white-list:
+    - /user/login
+    - /user/register
+    - /user/captcha
+    - /goods/list
+    - /goods/detail/**
+    - /goods/category/list
+
+logging:
+  level:
+    com.campus: debug
