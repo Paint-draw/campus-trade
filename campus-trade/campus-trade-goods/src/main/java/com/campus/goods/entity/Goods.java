@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @TableName("tb_goods")
 public class Goods implements Serializable {
 
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
     /** 发布者ID */

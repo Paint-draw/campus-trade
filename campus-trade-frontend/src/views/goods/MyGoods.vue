@@ -78,9 +78,11 @@ const activeStatus = ref('')
 const fetchGoods = async () => {
   loading.value = true
   try {
-    const res = await goodsApi.myGoods(page.value, 10)
-    goods.value = res.data.records
-    total.value = Number(res.data.total)
+    // 根据选中的状态筛选商品
+    const status = activeStatus.value !== '' ? Number(activeStatus.value) : undefined
+    const res = await goodsApi.myGoods(status, page.value, 10)
+    goods.value = res.records
+    total.value = Number(res.total)
   } finally {
     loading.value = false
   }

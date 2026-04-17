@@ -11,6 +11,7 @@ import com.campus.goods.dto.GoodsPublishDTO;
 import com.campus.goods.dto.GoodsQueryDTO;
 import com.campus.goods.entity.Category;
 import com.campus.goods.entity.Goods;
+import com.campus.goods.feign.UserFeignClient;
 import com.campus.goods.mapper.GoodsMapper;
 import com.campus.goods.service.CategoryService;
 import com.campus.goods.service.GoodsService;
@@ -23,6 +24,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements GoodsService {
 
     private final CategoryService categoryService;
+    private final UserFeignClient userFeignClient;
 
     private static final String[] CONDITION_DESC = {"", "全新", "几乎全新", "轻微使用痕迹", "明显使用痕迹", "有破损"};
 
@@ -86,10 +89,11 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     }
 
     @Override
-    public PageResult<GoodsVO> getMyGoods(Long userId, Integer page, Integer size) {
+    public PageResult<GoodsVO> getMyGoods(Long userId, Integer status, Integer page, Integer size) {
         Page<Goods> p = page(new Page<>(page, size),
                 new LambdaQueryWrapper<Goods>()
                         .eq(Goods::getUserId, userId)
+                        .eq(status != null, Goods::getStatus, status)
                         .orderByDesc(Goods::getCreateTime));
         List<GoodsVO> records = p.getRecords().stream().map(this::convertToVO).collect(Collectors.toList());
         return PageResult.of(p.getCurrent(), p.getSize(), p.getTotal(), records);
@@ -98,10 +102,21 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateGoods(Long userId, Long goodsId, GoodsPublishDTO dto) {
+        // 验证分类ID是否在1-7范围内
+        if (!dto.isValidCategory()) {
+            throw new BusinessException(400, "商品分类无效，请选择正确的分类");
+        }
         Goods goods = getById(goodsId);
         if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
         if (!goods.getUserId().equals(userId)) throw new BusinessException(ResultCode.GOODS_OWNER_NOT_MATCH);
+        // 保留不可被覆盖的字段
+        Long originalUserId = goods.getUserId();
+        Integer originalStatus = goods.getStatus();
+        Integer originalViewCount = goods.getViewCount();
         BeanUtil.copyProperties(dto, goods, true);
+        goods.setUserId(originalUserId);
+        goods.setStatus(originalStatus);
+        goods.setViewCount(originalViewCount);
         updateById(goods);
     }
 
@@ -147,6 +162,21 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (category != null) {
             vo.setCategoryName(category.getName());
         }
+        
+        // 获取卖家详细信息
+        try {
+            var userResult = userFeignClient.getUserInfo(goods.getUserId());
+            if (userResult != null && userResult.getData() != null) {
+                Map<String, Object> userInfo = userResult.getData();
+                vo.setSellerNickname((String) userInfo.get("nickname"));
+                vo.setSellerAvatar((String) userInfo.get("avatar"));
+                vo.setSellerSchool((String) userInfo.get("school"));
+                vo.setSellerPhone((String) userInfo.get("phone"));
+            }
+        } catch (Exception e) {
+            log.error("获取卖家信息失败: userId={}", goods.getUserId(), e);
+        }
+        
         return vo;
     }
 }

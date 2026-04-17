@@ -10,9 +10,13 @@ export const userApi = {
   login: (data: LoginDTO) =>
     request.post<any, LoginVO>('/user/login', data),
 
-  // 获取用户信息: GET /user/info
+  // 获取当前用户信息: GET /user/info
   getUserInfo: () =>
     request.get<any, UserVO>('/user/info'),
+
+  // 根据ID获取用户信息: GET /user/info/{userId}
+  getUserInfoById: (userId: string | number) =>
+    request.get<any, UserVO>(`/user/info/${userId}`),
 
   // 更新用户信息: PUT /user/info
   updateUserInfo: (data: Partial<UserVO>) =>

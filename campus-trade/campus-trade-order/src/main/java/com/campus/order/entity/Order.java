@@ -37,7 +37,7 @@ public class Order implements Serializable {
 
     /**
      * 订单状态:
-     * 0-待付款 1-待确认(已付款) 2-已完成 3-已取消 4-申请退款 5-已退款
+     * 0-待确认(买家下单) 1-待付款(卖家确认) 2-待收货(买家已付款) 3-已完成 4-已取消
      */
     private Integer status;
 

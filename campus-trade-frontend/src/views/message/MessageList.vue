@@ -41,8 +41,9 @@ const formatTime = (t: string) => {
 onMounted(async () => {
   loading.value = true
   try {
+    // 响应拦截器已返回 res.data，所以 res 就是 SessionVO 数组
     const res = await messageApi.sessions()
-    sessions.value = res.data
+    sessions.value = res
   } finally {
     loading.value = false
   }

@@ -6,28 +6,28 @@ export const goodsApi = {
   list: (params: GoodsQueryDTO) =>
     request.get<any, PageResult<GoodsVO>>('/goods/list', { params }),
 
-  // 商品详情
-  detail: (goodsId: number) =>
+  // 商品详情 - 支持字符串ID避免雪花算法精度丢失
+  detail: (goodsId: string | number) =>
     request.get<any, GoodsVO>(`/goods/detail/${goodsId}`),
 
   // 发布商品
   publish: (data: GoodsPublishDTO) =>
     request.post<any, number>('/goods/publish', data),
 
-  // 修改商品
-  update: (goodsId: number, data: GoodsPublishDTO) =>
+  // 修改商品 - 支持字符串ID
+  update: (goodsId: string | number, data: GoodsPublishDTO) =>
     request.put<any, null>(`/goods/${goodsId}`, data),
 
   // 我的商品
-  myGoods: (page = 1, size = 10) =>
-    request.get<any, PageResult<GoodsVO>>('/goods/my', { params: { page, size } }),
+  myGoods: (status?: number, page = 1, size = 10) =>
+    request.get<any, PageResult<GoodsVO>>('/goods/my', { params: { status, page, size } }),
 
-  // 下架
-  offShelf: (goodsId: number) =>
+  // 下架 - 支持字符串ID
+  offShelf: (goodsId: string | number) =>
     request.put<any, null>(`/goods/${goodsId}/off`),
 
-  // 上架
-  onShelf: (goodsId: number) =>
+  // 上架 - 支持字符串ID
+  onShelf: (goodsId: string | number) =>
     request.put<any, null>(`/goods/${goodsId}/on`),
 
   // 上传图片

@@ -115,18 +115,16 @@ const handleAvatarChange = async (event: Event) => {
   
   uploadingAvatar.value = true
   try {
-    // 上传头像
+    // 上传头像（后端已自动更新用户头像URL）
     const avatarUrl = await userApi.uploadAvatar(file)
     
     // 更新表单
     form.avatar = avatarUrl
     
-    // 保存到服务器
-    await userApi.updateUserInfo({ avatar: avatarUrl })
-    
-    // 刷新 store 中的用户信息
-    const userVO = await userApi.getUserInfo()
-    userStore.setUserInfo(userVO)
+    // 更新 store 中的用户信息
+    if (userStore.userInfo) {
+      userStore.userInfo.avatar = avatarUrl
+    }
     
     ElMessage.success('头像更新成功')
   } catch (error: any) {

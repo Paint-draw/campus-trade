@@ -100,6 +100,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         vo.setUsername(user.getUsername());
         vo.setNickname(user.getNickname());
         vo.setAvatar(user.getAvatar());
+        vo.setPhone(user.getPhone());
+        vo.setSchool(user.getSchool());
         vo.setRole(user.getRole());
         vo.setToken(token);
         return vo;

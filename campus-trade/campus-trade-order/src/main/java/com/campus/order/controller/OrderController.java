@@ -46,12 +46,21 @@ public class OrderController {
         return Result.success();
     }
 
-    @Operation(summary = "确认交易完成（卖家）")
+    @Operation(summary = "卖家确认交易")
     @PutMapping("/{orderId}/confirm")
     public Result<Void> confirmOrder(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
             @PathVariable Long orderId) {
         orderService.confirmOrder(userId, orderId);
+        return Result.success();
+    }
+
+    @Operation(summary = "买家确认收货（订单完成）")
+    @PutMapping("/{orderId}/complete")
+    public Result<Void> completeOrder(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @PathVariable Long orderId) {
+        orderService.completeOrder(userId, orderId);
         return Result.success();
     }
 

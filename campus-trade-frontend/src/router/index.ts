@@ -48,6 +48,12 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
         {
+          path: 'user/profile/:id',
+          name: 'SellerProfile',
+          component: () => import('@/views/user/SellerProfile.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
           path: 'my-goods',
           name: 'MyGoods',
           component: () => import('@/views/goods/MyGoods.vue'),

@@ -37,7 +37,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final OrderMessageProducer messageProducer;
 
     private static final String[] STATUS_DESC = {
-            "待付款", "待确认", "已完成", "已取消", "申请退款", "已退款"
+            "待确认", "待付款", "待收货", "已完成", "已取消"
     };
 
     @Override
@@ -85,9 +85,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         Order order = getById(orderId);
         if (order == null) throw new BusinessException(ResultCode.ORDER_NOT_FOUND);
         if (!order.getBuyerId().equals(buyerId)) throw new BusinessException(ResultCode.FORBIDDEN);
-        if (order.getStatus() != 0) throw new BusinessException(ResultCode.ORDER_STATUS_ERROR);
+        if (order.getStatus() != 1) throw new BusinessException(ResultCode.ORDER_STATUS_ERROR);
 
-        order.setStatus(1);
+        order.setStatus(2);
         order.setPayTime(LocalDateTime.now());
         updateById(order);
 
@@ -95,6 +95,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         goodsFeignClient.markSold(order.getGoodsId());
         // 发送支付消息
         messageProducer.sendOrderPay(order);
+        log.info("买家付款成功: {}", order.getOrderNo());
     }
 
     @Override
@@ -118,11 +119,25 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         Order order = getById(orderId);
         if (order == null) throw new BusinessException(ResultCode.ORDER_NOT_FOUND);
         if (!order.getSellerId().equals(sellerId)) throw new BusinessException(ResultCode.FORBIDDEN);
-        if (order.getStatus() != 1) throw new BusinessException(ResultCode.ORDER_CANNOT_CONFIRM);
+        if (order.getStatus() != 0) throw new BusinessException(ResultCode.ORDER_CANNOT_CONFIRM);
 
-        order.setStatus(2);
+        order.setStatus(1);
         order.setConfirmTime(LocalDateTime.now());
         updateById(order);
+        log.info("卖家确认交易，订单进入待付款: {}", order.getOrderNo());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void completeOrder(Long buyerId, Long orderId) {
+        Order order = getById(orderId);
+        if (order == null) throw new BusinessException(ResultCode.ORDER_NOT_FOUND);
+        if (!order.getBuyerId().equals(buyerId)) throw new BusinessException(ResultCode.FORBIDDEN);
+        if (order.getStatus() != 2) throw new BusinessException(ResultCode.ORDER_STATUS_ERROR);
+
+        order.setStatus(3);
+        updateById(order);
+        log.info("买家确认收货，订单完成: {}", order.getOrderNo());
     }
 
     @Override

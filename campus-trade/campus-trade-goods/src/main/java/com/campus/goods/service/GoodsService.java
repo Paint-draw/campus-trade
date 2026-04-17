@@ -15,7 +15,7 @@ public interface GoodsService extends IService<Goods> {
 
     PageResult<GoodsVO> queryGoods(GoodsQueryDTO dto);
 
-    PageResult<GoodsVO> getMyGoods(Long userId, Integer page, Integer size);
+    PageResult<GoodsVO> getMyGoods(Long userId, Integer status, Integer page, Integer size);
 
     void updateGoods(Long userId, Long goodsId, GoodsPublishDTO dto);
 

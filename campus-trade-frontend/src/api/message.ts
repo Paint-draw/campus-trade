@@ -3,7 +3,7 @@ import type { MessageVO, SessionVO, PageResult } from '@/types'
 
 export const messageApi = {
   // 发送消息
-  send: (data: { receiverId: number; content: string; type?: string; goodsId?: number }) =>
+  send: (data: { receiverId: string | number; content: string; type?: string; goodsId?: string | number }) =>
     request.post<any, null>('/message/send', data),
 
   // 会话列表

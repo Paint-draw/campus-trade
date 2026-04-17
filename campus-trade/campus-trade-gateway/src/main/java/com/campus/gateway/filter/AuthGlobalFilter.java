@@ -76,6 +76,9 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             Long userId = Long.valueOf(claims.get("userId").toString());
             String role = (String) claims.get("role");
 
+            // 调试日志：输出从token中解析的用户ID
+            log.info("[网关鉴权] 路径={}, userId={}, role={}", cleanPath, userId, role);
+
             // 将用户信息注入请求头，转发给下游服务
             ServerHttpRequest newRequest = request.mutate()
                     .header(CommonConstants.USER_ID_HEADER, String.valueOf(userId))

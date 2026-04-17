@@ -12,9 +12,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+@Slf4j
 @Tag(name = "商品接口")
 @RestController
 @RequestMapping("/goods")
@@ -48,9 +50,11 @@ public class GoodsController {
     @GetMapping("/my")
     public Result<PageResult<GoodsVO>> myGoods(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @RequestParam(name = "status", required = false) Integer status,
             @RequestParam(name = "page", defaultValue = "1") Integer page,
             @RequestParam(name = "size", defaultValue = "10") Integer size) {
-        return Result.success(goodsService.getMyGoods(userId, page, size));
+        log.info("[商品服务] 查询我的商品, userId={}, status={}, page={}, size={}", userId, status, page, size);
+        return Result.success(goodsService.getMyGoods(userId, status, page, size));
     }
 
     @Operation(summary = "修改商品")
@@ -78,6 +82,14 @@ public class GoodsController {
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
             @PathVariable Long goodsId) {
         goodsService.onShelf(userId, goodsId);
+        return Result.success();
+    }
+
+    @Operation(summary = "标记商品为已售出（订单支付后调用）")
+    @PutMapping("/{goodsId}/sold")
+    public Result<Void> markSold(@PathVariable Long goodsId) {
+        log.info("[商品服务] 标记商品为已售出, goodsId={}", goodsId);
+        goodsService.markSold(goodsId);
         return Result.success();
     }
 

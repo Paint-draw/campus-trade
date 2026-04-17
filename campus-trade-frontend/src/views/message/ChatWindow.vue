@@ -55,9 +55,9 @@ const sessionId = route.params.sessionId as string
 const currentUserId = computed(() => userStore.userInfo?.id)
 const targetName = ref('对方')
 
-// 根据 sessionId 推算对方ID
-const ids = sessionId.split('_').map(Number)
-const targetUserId = ids.find(id => id !== currentUserId.value)
+// 根据 sessionId 推算对方ID (保持为字符串避免精度丢失)
+const ids = sessionId.split('_')
+const targetUserId = ids.find(id => String(id) !== String(currentUserId.value))
 
 const formatTime = (t: string) => {
   if (!t) return ''
@@ -65,8 +65,9 @@ const formatTime = (t: string) => {
 }
 
 const fetchMessages = async () => {
+  // 响应拦截器已返回 res.data，所以 res 就是 PageResult 对象
   const res = await messageApi.sessionMessages(sessionId, 1, 50)
-  messages.value = res.data.records
+  messages.value = res.records
   await nextTick()
   if (msgListRef.value) {
     msgListRef.value.scrollTop = msgListRef.value.scrollHeight

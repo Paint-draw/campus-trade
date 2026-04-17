@@ -3,20 +3,24 @@ import type { OrderVO, PageResult } from '@/types'
 
 export const orderApi = {
   // 创建订单 — 返回订单编号字符串
-  create: (data: { goodsId: number; remark?: string }) =>
+  create: (data: { goodsId: string | number; remark?: string }) =>
     request.post<any, string>('/order/create', data),
 
-  // 支付订单
-  pay: (orderId: number) =>
+  // 支付订单 - 支持字符串ID
+  pay: (orderId: string | number) =>
     request.put<any, null>(`/order/${orderId}/pay`),
 
-  // 取消订单
-  cancel: (orderId: number) =>
+  // 取消订单 - 支持字符串ID
+  cancel: (orderId: string | number) =>
     request.put<any, null>(`/order/${orderId}/cancel`),
 
-  // 确认完成（卖家）
-  confirm: (orderId: number) =>
+  // 卖家确认交易 - 支持字符串ID
+  confirm: (orderId: string | number) =>
     request.put<any, null>(`/order/${orderId}/confirm`),
+
+  // 买家确认收货（订单完成）- 支持字符串ID
+  complete: (orderId: string | number) =>
+    request.put<any, null>(`/order/${orderId}/complete`),
 
   // 买家订单列表
   buyerList: (status?: number, page = 1, size = 10) =>
@@ -30,7 +34,7 @@ export const orderApi = {
       params: { status, page, size },
     }),
 
-  // 订单详情
-  detail: (orderId: number) =>
+  // 订单详情 - 支持字符串ID
+  detail: (orderId: string | number) =>
     request.get<any, OrderVO>(`/order/${orderId}`),
 }

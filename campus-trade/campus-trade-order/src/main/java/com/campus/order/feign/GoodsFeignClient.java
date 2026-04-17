@@ -14,6 +14,6 @@ public interface GoodsFeignClient {
     @GetMapping("/detail/{goodsId}")
     Result<Map<String, Object>> getGoodsDetail(@PathVariable("goodsId") Long goodsId);
 
-    @PutMapping("/{goodsId}/off")
+    @PutMapping("/{goodsId}/sold")
     Result<Void> markSold(@PathVariable("goodsId") Long goodsId);
 }

@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @TableName("tb_message")
 public class Message implements Serializable {
 
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
     /** 发送者ID */

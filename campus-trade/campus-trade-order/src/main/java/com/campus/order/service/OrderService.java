@@ -16,6 +16,8 @@ public interface OrderService extends IService<Order> {
 
     void confirmOrder(Long sellerId, Long orderId);
 
+    void completeOrder(Long buyerId, Long orderId);
+
     PageResult<OrderVO> getBuyerOrders(Long buyerId, Integer status, Integer page, Integer size);
 
     PageResult<OrderVO> getSellerOrders(Long sellerId, Integer status, Integer page, Integer size);

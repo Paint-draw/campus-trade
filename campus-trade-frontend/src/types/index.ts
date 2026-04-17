@@ -16,16 +16,18 @@ export interface Result<T> {
 
 // 用户相关
 export interface LoginVO {
-  userId: number
+  userId: string | number
   username: string
   nickname: string
   avatar: string
+  phone: string
+  school: string
   role: string
   token: string
 }
 
 export interface UserVO {
-  id: number
+  id: string | number
   username: string
   nickname: string
   phone: string
@@ -51,11 +53,13 @@ export interface LoginDTO {
 
 // 商品相关
 export interface GoodsVO {
-  id: number
-  userId: number
+  id: string | number
+  userId: string | number
   sellerNickname: string
   sellerAvatar: string
-  categoryId: number
+  sellerSchool: string
+  sellerPhone: string
+  categoryId: string | number
   categoryName: string
   title: string
   description: string
@@ -71,10 +75,10 @@ export interface GoodsVO {
 }
 
 export interface CategoryVO {
-  id: number
+  id: string | number
   name: string
   icon: string
-  parentId: number
+  parentId: string | number
   sort: number
   children: CategoryVO[]
 }
@@ -84,7 +88,7 @@ export interface GoodsPublishDTO {
   description: string
   price: number
   originalPrice?: number
-  categoryId: number
+  categoryId: string | number
   images: string
   condition: number
   location?: string
@@ -92,7 +96,7 @@ export interface GoodsPublishDTO {
 
 export interface GoodsQueryDTO {
   keyword?: string
-  categoryId?: number
+  categoryId?: string | number
   minPrice?: number
   maxPrice?: number
   condition?: number
@@ -104,11 +108,11 @@ export interface GoodsQueryDTO {
 
 // 订单相关
 export interface OrderVO {
-  id: number
+  id: string | number  // 支持字符串ID避免雪花算法精度丢失
   orderNo: string
-  buyerId: number
-  sellerId: number
-  goodsId: number
+  buyerId: string | number
+  sellerId: string | number
+  goodsId: string | number
   goodsTitle: string
   goodsImage: string
   amount: number
@@ -122,10 +126,10 @@ export interface OrderVO {
 
 // 消息相关
 export interface MessageVO {
-  id: number
-  senderId: number
-  receiverId: number
-  goodsId: number
+  id: string | number
+  senderId: string | number
+  receiverId: string | number
+  goodsId: string | number
   content: string
   type: string
   isRead: number
@@ -135,7 +139,7 @@ export interface MessageVO {
 
 export interface SessionVO {
   sessionId: string
-  targetUserId: number
+  targetUserId: string | number
   targetNickname: string
   targetAvatar: string
   lastMessage: string

@@ -76,14 +76,12 @@ const handleLogin = async () => {
       username: loginVO.username,
       nickname: loginVO.nickname,
       avatar: loginVO.avatar,
+      phone: loginVO.phone || '',
+      school: loginVO.school || '',
       role: loginVO.role,
-      phone: '',
-      email: '',
-      school: '',
-      studentNo: '',
       status: 1,
       createTime: '',
-    } as any)
+    })
 
     ElMessage.success('登录成功')
     const redirect = (route.query.redirect as string) || '/home'

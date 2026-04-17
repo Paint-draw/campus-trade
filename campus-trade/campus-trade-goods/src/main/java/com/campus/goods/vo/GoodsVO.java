@@ -12,6 +12,8 @@ public class GoodsVO {
     private Long userId;
     private String sellerNickname;
     private String sellerAvatar;
+    private String sellerSchool;
+    private String sellerPhone;
     private Long categoryId;
     private String categoryName;
     private String title;

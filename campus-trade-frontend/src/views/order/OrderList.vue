@@ -8,10 +8,11 @@
       </el-tabs>
       <el-tabs v-model="activeStatus" @tab-change="fetchOrders">
         <el-tab-pane label="全部" name="" />
-        <el-tab-pane label="待付款" name="0" />
-        <el-tab-pane label="待确认" name="1" />
-        <el-tab-pane label="已完成" name="2" />
-        <el-tab-pane label="已取消" name="3" />
+        <el-tab-pane label="待确认" name="0" />
+        <el-tab-pane label="待付款" name="1" />
+        <el-tab-pane label="待收货" name="2" />
+        <el-tab-pane label="已完成" name="3" />
+        <el-tab-pane label="已取消" name="4" />
       </el-tabs>
       <el-empty v-if="!loading && orders.length === 0" description="暂无订单" />
       <div v-for="order in orders" :key="order.id" class="order-item" @click="router.push(`/order/${order.id}`)">
@@ -27,9 +28,15 @@
             <div class="amount">¥ {{ order.amount }}</div>
           </div>
           <div class="order-actions" @click.stop>
-            <el-button v-if="order.status === 0" type="primary" size="small" @click="handlePay(order)">立即付款</el-button>
-            <el-button v-if="order.status === 0" size="small" @click="handleCancel(order)">取消订单</el-button>
-            <el-button v-if="order.status === 1 && activeTab === 'seller'" type="success" size="small" @click="handleConfirm(order)">确认交易</el-button>
+            <!-- 状态0-待确认：卖家可以确认或取消 -->
+            <el-button v-if="order.status === 0 && activeTab === 'seller'" type="success" size="small" @click="handleConfirm(order)">确认交易</el-button>
+            <el-button v-if="order.status === 0 && activeTab === 'seller'" type="danger" size="small" @click="handleCancel(order)">取消订单</el-button>
+            
+            <!-- 状态1-待付款：买家可以付款 -->
+            <el-button v-if="order.status === 1 && activeTab === 'buyer'" type="primary" size="small" @click="handlePay(order)">立即付款</el-button>
+            
+            <!-- 状态2-待收货：买家可以确认收货 -->
+            <el-button v-if="order.status === 2 && activeTab === 'buyer'" type="success" size="small" @click="handleComplete(order)">确认收货</el-button>
           </div>
         </div>
       </div>
@@ -55,17 +62,18 @@ const page = ref(1)
 const activeTab = ref('buyer')
 const activeStatus = ref('')
 
-const statusType = (s: number) => ['warning', 'primary', 'success', 'info', 'danger', 'info'][s] || 'info'
+const statusType = (s: number) => ['info', 'warning', 'primary', 'success', 'danger'][s] || 'info'
 
 const fetchOrders = async () => {
   loading.value = true
   try {
     const status = activeStatus.value !== '' ? Number(activeStatus.value) : undefined
+    // 响应拦截器已返回 res.data，所以 res 就是 PageResult 对象
     const res = activeTab.value === 'buyer'
       ? await orderApi.buyerList(status, page.value, 10)
       : await orderApi.sellerList(status, page.value, 10)
-    orders.value = res.data.records
-    total.value = Number(res.data.total)
+    orders.value = res.records
+    total.value = Number(res.total)
   } finally {
     loading.value = false
   }
@@ -86,9 +94,16 @@ const handleCancel = async (order: OrderVO) => {
 }
 
 const handleConfirm = async (order: OrderVO) => {
-  await ElMessageBox.confirm('确认已与买家完成交易？', '确认交易', { type: 'success' })
+  await ElMessageBox.confirm('确认接受此订单？', '确认交易', { type: 'success' })
   await orderApi.confirm(order.id)
-  ElMessage.success('交易已确认')
+  ElMessage.success('已确认交易')
+  fetchOrders()
+}
+
+const handleComplete = async (order: OrderVO) => {
+  await ElMessageBox.confirm('确认已发货并收货？此操作将完成订单', '确认收货', { type: 'success' })
+  await orderApi.complete(order.id)
+  ElMessage.success('订单已完成')
   fetchOrders()
 }
 
