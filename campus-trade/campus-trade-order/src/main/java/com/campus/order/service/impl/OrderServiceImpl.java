@@ -53,6 +53,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (status == null || status != 1) {
             throw new BusinessException(ResultCode.GOODS_SOLD_OUT);
         }
+        
+        // 检查库存
+        Result<Integer> stockResult = goodsFeignClient.checkStock(dto.getGoodsId());
+        if (!stockResult.isSuccess() || stockResult.getData() == null || stockResult.getData() <= 0) {
+            throw new BusinessException("商品库存不足");
+        }
+        
         Long sellerId = Long.valueOf(goods.get("userId").toString());
         if (buyerId.equals(sellerId)) {
             throw new BusinessException("不能购买自己发布的商品");
@@ -73,6 +80,21 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setRemark(dto.getRemark());
         save(order);
 
+        // 扣减库存（通过MQ异步处理）
+        try {
+            Map<String, Object> deductMessage = new java.util.HashMap<>();
+            deductMessage.put("goodsId", dto.getGoodsId());
+            deductMessage.put("orderId", order.getId());
+            deductMessage.put("userId", buyerId);
+            deductMessage.put("quantity", 1);
+            deductMessage.put("type", "deduct");
+            goodsFeignClient.deductStock(deductMessage);
+            log.info("发送库存扣减消息: goodsId={}, orderId={}", dto.getGoodsId(), order.getId());
+        } catch (Exception e) {
+            log.error("发送库存扣减消息失败，回滚订单: orderId={}", order.getId(), e);
+            throw new BusinessException("库存扣减失败，订单创建失败");
+        }
+
         // 发送订单创建消息
         messageProducer.sendOrderCreate(order);
         log.info("订单创建成功: {}", order.getOrderNo());
@@ -91,8 +113,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setPayTime(LocalDateTime.now());
         updateById(order);
 
-        // 通知商品服务标记为已售出
-        goodsFeignClient.markSold(order.getGoodsId());
+        // 注意：不在这里标记商品为已售出，因为商品可能有多个库存
+        // 商品状态由库存服务管理，当库存为0时会自动下架
+        
         // 发送支付消息
         messageProducer.sendOrderPay(order);
         log.info("买家付款成功: {}", order.getOrderNo());
@@ -108,8 +131,23 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
         if (order.getStatus() != 0) throw new BusinessException(ResultCode.ORDER_CANNOT_CANCEL);
 
-        order.setStatus(3);
+        order.setStatus(4);
         updateById(order);
+        
+        // 回滚库存（通过MQ异步处理）
+        try {
+            Map<String, Object> rollbackMessage = new java.util.HashMap<>();
+            rollbackMessage.put("goodsId", order.getGoodsId());
+            rollbackMessage.put("orderId", order.getId());
+            rollbackMessage.put("quantity", 1);
+            rollbackMessage.put("type", "rollback");
+            goodsFeignClient.rollbackStock(rollbackMessage);
+            log.info("发送库存回滚消息: goodsId={}, orderId={}", order.getGoodsId(), order.getId());
+        } catch (Exception e) {
+            log.error("发送库存回滚消息失败: orderId={}", order.getId(), e);
+            // 不影响取消订单的主流程
+        }
+        
         messageProducer.sendOrderCancel(order);
     }
 

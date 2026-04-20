@@ -65,6 +65,18 @@
                   </div>
                 </div>
                 <div class="info-row">
+                  <div class="info-label">库存数量</div>
+                  <div class="info-value">
+                    <el-tag :type="goods.stock > 10 ? 'success' : goods.stock > 0 ? 'warning' : 'danger'" effect="dark">
+                      {{ goods.stock > 0 ? `${goods.stock} 件` : '已售罄' }}
+                    </el-tag>
+                    <span v-if="goods.stock > 0 && goods.stock <= 5" class="stock-warning">
+                      <el-icon><WarningFilled /></el-icon>
+                      库存紧张
+                    </span>
+                  </div>
+                </div>
+                <div class="info-row">
                   <div class="info-label">交易地点</div>
                   <div class="info-value">
                     <el-icon><Location /></el-icon>
@@ -187,7 +199,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Picture, Location, View, Clock, ChatDotRound,
-  ShoppingCart, User, Document, UserFilled, School, Phone, Edit
+  ShoppingCart, User, Document, UserFilled, School, Phone, Edit, WarningFilled
 } from '@element-plus/icons-vue'
 import { goodsApi } from '@/api/goods'
 import { orderApi } from '@/api/order'
@@ -459,6 +471,31 @@ onMounted(fetchGoods)
 .info-value .el-icon {
   font-size: 16px;
   color: #909399;
+}
+
+/* 库存警告样式 */
+.stock-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: #f56c6c;
+  font-size: 12px;
+  font-weight: 500;
+  animation: pulse 2s infinite;
+}
+
+.stock-warning .el-icon {
+  font-size: 14px;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 /* 操作按钮 */

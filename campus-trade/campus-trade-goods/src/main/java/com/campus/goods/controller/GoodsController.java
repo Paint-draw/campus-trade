@@ -5,7 +5,10 @@ import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
 import com.campus.goods.dto.GoodsPublishDTO;
 import com.campus.goods.dto.GoodsQueryDTO;
+import com.campus.goods.dto.StockDeductMessage;
+import com.campus.goods.mq.StockMessageProducer;
 import com.campus.goods.service.GoodsService;
+import com.campus.goods.service.GoodsStockService;
 import com.campus.goods.service.OssService;
 import com.campus.goods.vo.GoodsVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +28,8 @@ public class GoodsController {
 
     private final GoodsService goodsService;
     private final OssService ossService;
+    private final GoodsStockService goodsStockService;
+    private final StockMessageProducer stockMessageProducer;
 
     @Operation(summary = "发布商品")
     @PostMapping("/publish")
@@ -99,5 +104,25 @@ public class GoodsController {
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
             @RequestParam(name = "file") MultipartFile file) {
         return Result.success(ossService.upload(file));
+    }
+
+    @Operation(summary = "检查商品库存")
+    @GetMapping("/stock/{goodsId}")
+    public Result<Integer> checkStock(@PathVariable Long goodsId) {
+        return Result.success(goodsService.checkStock(goodsId));
+    }
+
+    @Operation(summary = "扣减库存（订单服务调用）")
+    @PostMapping("/stock/deduct")
+    public Result<Long> deductStock(@RequestBody StockDeductMessage message) {
+        stockMessageProducer.sendDeductMessage(message);
+        return Result.success(0L);
+    }
+
+    @Operation(summary = "回滚库存（订单服务调用）")
+    @PostMapping("/stock/rollback")
+    public Result<Long> rollbackStock(@RequestBody StockDeductMessage message) {
+        stockMessageProducer.sendRollbackMessage(message);
+        return Result.success(0L);
     }
 }

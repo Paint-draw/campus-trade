@@ -26,5 +26,6 @@ public class GoodsVO {
     private Integer status;
     private Integer viewCount;
     private String location;
+    private Integer stock;
     private LocalDateTime createTime;
 }

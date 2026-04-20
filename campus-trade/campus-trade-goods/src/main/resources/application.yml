@@ -26,6 +26,22 @@ spring:
       port: 6379
       password: ""
       database: 1
+  rabbitmq:
+    host: 192.168.62.134
+    port: 5672
+    username: rabbitmq
+    password: rabbitmq
+    virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    # 指定消息转换器为JSON
+    listener:
+      simple:
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
   servlet:
     multipart:
       max-file-size: 10MB

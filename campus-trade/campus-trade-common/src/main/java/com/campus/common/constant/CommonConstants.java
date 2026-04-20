@@ -29,18 +29,25 @@ public class CommonConstants {
     /** RabbitMQ Exchange */
     public static final String ORDER_EXCHANGE = "campus.order.exchange";
     public static final String MESSAGE_EXCHANGE = "campus.message.exchange";
+    public static final String STOCK_EXCHANGE = "campus.stock.exchange";
 
     /** RabbitMQ Queue */
     public static final String ORDER_CREATE_QUEUE = "campus.order.create.queue";
     public static final String ORDER_PAY_QUEUE = "campus.order.pay.queue";
     public static final String ORDER_CANCEL_QUEUE = "campus.order.cancel.queue";
     public static final String CHAT_MESSAGE_QUEUE = "campus.chat.message.queue";
+    public static final String STOCK_DEDUCT_QUEUE = "campus.stock.deduct.queue";
 
     /** RabbitMQ Routing Key */
     public static final String ORDER_CREATE_KEY = "order.create";
     public static final String ORDER_PAY_KEY = "order.pay";
     public static final String ORDER_CANCEL_KEY = "order.cancel";
     public static final String CHAT_MESSAGE_KEY = "chat.message";
+    public static final String STOCK_DEDUCT_KEY = "stock.deduct";
+
+    /** Redis Key前缀 */
+    public static final String STOCK_KEY_PREFIX = "goods:stock:";
+    public static final String STOCK_LOCK_KEY_PREFIX = "goods:stock:lock:";
 
     private CommonConstants() {}
 }

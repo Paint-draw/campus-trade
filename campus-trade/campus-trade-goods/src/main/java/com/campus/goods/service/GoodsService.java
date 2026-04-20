@@ -24,4 +24,17 @@ public interface GoodsService extends IService<Goods> {
     void onShelf(Long userId, Long goodsId);
 
     void markSold(Long goodsId);
+
+    /**
+     * 预扣减库存（检查库存）
+     * @param goodsId 商品ID
+     * @return 库存数量
+     */
+    Integer checkStock(Long goodsId);
+
+    /**
+     * 自动下架商品（库存为0时）
+     * @param goodsId 商品ID
+     */
+    void autoOffShelf(Long goodsId);
 }

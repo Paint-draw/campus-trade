@@ -25,6 +25,17 @@
             <span style="color:#f56c6c;font-weight:bold">¥{{ row.price }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="库存" width="100">
+          <template #default="{ row }">
+            <el-tag 
+              :type="row.stock > 10 ? 'success' : row.stock > 0 ? 'warning' : 'danger'" 
+              size="small"
+              effect="dark"
+            >
+              {{ row.stock > 0 ? `${row.stock} 件` : '已售罄' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="成色" width="100">
           <template #default="{ row }">
             <el-tag type="warning" size="small">{{ row.conditionDesc }}</el-tag>

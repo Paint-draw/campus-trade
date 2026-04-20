@@ -67,6 +67,17 @@
           <span class="form-tip">可选，用于展示折扣</span>
         </el-form-item>
         
+        <el-form-item label="库存" prop="stock">
+          <el-input-number 
+            v-model="form.stock" 
+            :min="1" 
+            :step="1"
+            style="width:200px" 
+            placeholder="请输入库存数量"
+          />
+          <span class="form-tip">商品可售出数量</span>
+        </el-form-item>
+        
         <!-- 商品详情 -->
         <el-divider content-position="left">
           <el-icon><Edit /></el-icon>
@@ -165,6 +176,7 @@ const form = reactive({
   images: '',
   condition: 1,
   location: '',
+  stock: 1,
 })
 
 const rules = {
@@ -173,6 +185,7 @@ const rules = {
   price: [{ required: true, message: '请填写售价', trigger: 'blur' }],
   condition: [{ required: true, message: '请选择成色', trigger: 'change' }],
   description: [{ required: true, message: '请填写商品描述', trigger: 'blur' }],
+  stock: [{ required: true, message: '请填写库存数量', trigger: 'blur' }],
 }
 
 const handleUpload = async (options: UploadRequestOptions) => {
@@ -237,7 +250,8 @@ const handleSubmit = async () => {
       categoryId: form.categoryId,
       images: form.images,
       condition: form.condition,
-      location: form.location
+      location: form.location,
+      stock: form.stock
     }
     
     if (isEdit.value) {
@@ -297,6 +311,7 @@ onMounted(async () => {
       form.categoryId = Number(goodsDetail.categoryId)
       form.condition = goodsDetail.condition || 1
       form.location = goodsDetail.location || ''
+      form.stock = goodsDetail.stock || 1
       
       // 回显图片数据
       if (goodsDetail.imageList && goodsDetail.imageList.length > 0) {

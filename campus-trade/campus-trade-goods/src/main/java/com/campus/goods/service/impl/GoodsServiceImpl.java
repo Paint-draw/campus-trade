@@ -15,6 +15,7 @@ import com.campus.goods.feign.UserFeignClient;
 import com.campus.goods.mapper.GoodsMapper;
 import com.campus.goods.service.CategoryService;
 import com.campus.goods.service.GoodsService;
+import com.campus.goods.service.GoodsStockService;
 import com.campus.goods.vo.GoodsVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
 
     private final CategoryService categoryService;
     private final UserFeignClient userFeignClient;
+    private final GoodsStockService goodsStockService;
 
     private static final String[] CONDITION_DESC = {"", "全新", "几乎全新", "轻微使用痕迹", "明显使用痕迹", "有破损"};
 
@@ -44,13 +46,20 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (!dto.isValidCategory()) {
             throw new BusinessException(400, "商品分类无效，请选择正确的分类");
         }
-        
         Goods goods = new Goods();
         BeanUtil.copyProperties(dto, goods);
         goods.setUserId(userId);
         goods.setStatus(1);
         goods.setViewCount(0);
+        // 设置默认库存为1（如果没有提供）
+        if (goods.getStock() == null) {
+            goods.setStock(1);
+        }
         save(goods);
+        
+        // 初始化库存到Redis
+        goodsStockService.initStock(goods.getId(), goods.getStock());
+        
         return goods.getId();
     }
 
@@ -118,6 +127,12 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         goods.setStatus(originalStatus);
         goods.setViewCount(originalViewCount);
         updateById(goods);
+        
+        // 同步更新Redis中的库存
+        if (dto.getStock() != null) {
+            goodsStockService.initStock(goodsId, dto.getStock());
+            log.info("商品编辑，同步更新Redis库存: goodsId={}, stock={}", goodsId, dto.getStock());
+        }
     }
 
     @Override
@@ -149,6 +164,22 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         updateById(goods);
     }
 
+    @Override
+    public Integer checkStock(Long goodsId) {
+        return goodsStockService.getStock(goodsId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void autoOffShelf(Long goodsId) {
+        Goods goods = getById(goodsId);
+        if (goods != null && goods.getStock() != null && goods.getStock() == 0) {
+            goods.setStatus(0);
+            updateById(goods);
+            log.info("库存为0，自动下架商品: goodsId={}", goodsId);
+        }
+    }
+
     private GoodsVO convertToVO(Goods goods) {
         GoodsVO vo = new GoodsVO();
         BeanUtil.copyProperties(goods, vo);
@@ -162,6 +193,9 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (category != null) {
             vo.setCategoryName(category.getName());
         }
+        
+        // 获取实时库存
+        vo.setStock(goodsStockService.getStock(goods.getId()));
         
         // 获取卖家详细信息
         try {

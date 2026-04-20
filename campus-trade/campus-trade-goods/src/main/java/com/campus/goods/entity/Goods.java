@@ -48,6 +48,9 @@ public class Goods implements Serializable {
     /** 校区/地址 */
     private String location;
 
+    /** 库存数量 */
+    private Integer stock;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

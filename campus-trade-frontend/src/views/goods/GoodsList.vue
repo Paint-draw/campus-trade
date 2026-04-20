@@ -80,7 +80,15 @@
                 <span class="original-price" v-if="item.originalPrice">¥{{ item.originalPrice }}</span>
               </div>
               <div class="goods-footer">
-                <el-tag size="small" type="warning">{{ item.conditionDesc }}</el-tag>
+                <div class="footer-left">
+                  <el-tag size="small" type="warning">{{ item.conditionDesc }}</el-tag>
+                  <el-tag 
+                    size="small" 
+                    :type="item.stock > 10 ? 'success' : item.stock > 0 ? 'warning' : 'danger'"
+                  >
+                    {{ item.stock > 0 ? `库存${item.stock}` : '已售罄' }}
+                  </el-tag>
+                </div>
                 <span class="view-count"><el-icon><View /></el-icon>{{ item.viewCount }}</span>
               </div>
             </div>
@@ -187,6 +195,7 @@ onMounted(() => {
 .price { color: #f56c6c; font-size: 18px; font-weight: bold; }
 .original-price { color: #999; font-size: 12px; text-decoration: line-through; }
 .goods-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.footer-left { display: flex; gap: 6px; align-items: center; flex: 1; }
 .view-count { display: flex; align-items: center; gap: 4px; color: #999; font-size: 12px; }
 .pagination { display: flex; justify-content: center; margin-top: 24px; }
 </style>

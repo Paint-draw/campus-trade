@@ -22,6 +22,30 @@ public class OrderEventConsumer {
 
     private final com.campus.message.service.MessageService messageService;
 
+    @RabbitListener(queues = ORDER_CREATE_QUEUE)
+    public void onOrderCreate(Map<String, Object> data, Message amqpMsg, Channel channel) throws IOException {
+        try {
+            Long buyerId = Long.valueOf(data.get("buyerId").toString());
+            Long sellerId = Long.valueOf(data.get("sellerId").toString());
+            String goodsTitle = (String) data.get("goodsTitle");
+            String orderNo = (String) data.get("orderNo");
+
+            // 通知卖家：有新订单创建
+            com.campus.message.dto.SendMessageDTO dto = new com.campus.message.dto.SendMessageDTO();
+            dto.setReceiverId(sellerId);
+            dto.setContent("您的商品【" + goodsTitle + "】已有新订单，订单号：" + orderNo);
+            dto.setType("SYSTEM");
+            // 使用系统ID 0L 发送系统消息
+            messageService.sendMessage(0L, dto);
+
+            channel.basicAck(amqpMsg.getMessageProperties().getDeliveryTag(), false);
+            log.info("消费订单创建事件成功: orderNo={}", orderNo);
+        } catch (Exception e) {
+            log.error("消费订单创建事件失败", e);
+            channel.basicNack(amqpMsg.getMessageProperties().getDeliveryTag(), false, false);
+        }
+    }
+
     @RabbitListener(queues = ORDER_PAY_QUEUE)
     public void onOrderPay(Map<String, Object> data, Message amqpMsg, Channel channel) throws IOException {
         try {

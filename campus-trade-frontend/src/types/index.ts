@@ -71,6 +71,7 @@ export interface GoodsVO {
   status: number
   viewCount: number
   location: string
+  stock: number
   createTime: string
 }
 
@@ -92,6 +93,7 @@ export interface GoodsPublishDTO {
   images: string
   condition: number
   location?: string
+  stock: number
 }
 
 export interface GoodsQueryDTO {

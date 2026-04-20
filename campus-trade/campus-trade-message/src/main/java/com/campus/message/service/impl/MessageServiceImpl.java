@@ -42,8 +42,8 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         message.setIsRead(0);
         save(message);
 
-        // 通过MQ推送实时消息
-        mqProducer.sendChatMessage(message);
+        // TODO: 等实现WebSocket实时推送时再启用MQ
+        // mqProducer.sendChatMessage(message);
     }
 
     @Override
