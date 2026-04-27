@@ -12,7 +12,7 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.scripting.support.ResourceScriptSource;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PostConstruct;
+import javax.annotation.PostConstruct;
 import java.util.Arrays;
 
 @Slf4j
@@ -104,18 +104,30 @@ public class GoodsStockServiceImpl implements GoodsStockService {
 
     @Override
     public Integer getStock(Long goodsId) {
-        String key = CommonConstants.STOCK_KEY_PREFIX + goodsId;
-        String stock = stringRedisTemplate.opsForValue().get(key);
-        if (stock == null) {
-            // 如果Redis中没有，从数据库加载
+        try {
+            String key = CommonConstants.STOCK_KEY_PREFIX + goodsId;
+            String stock = stringRedisTemplate.opsForValue().get(key);
+            if (stock == null) {
+                // 如果Redis中没有，从数据库加载
+                Goods goods = goodsMapper.selectById(goodsId);
+                if (goods != null) {
+                    initStock(goodsId, goods.getStock());
+                    return goods.getStock();
+                }
+                return 0;
+            }
+            return Integer.parseInt(stock);
+        } catch (Exception e) {
+            // Redis 连接失败时，降级到数据库
+            log.warn("⚠️ Redis连接失败，降级到数据库获取库存: goodsId={}, 错误: {}", 
+                    goodsId, e.getMessage());
+            log.debug("Redis连接详细错误", e);
             Goods goods = goodsMapper.selectById(goodsId);
             if (goods != null) {
-                initStock(goodsId, goods.getStock());
                 return goods.getStock();
             }
             return 0;
         }
-        return Integer.parseInt(stock);
     }
 
     @Override

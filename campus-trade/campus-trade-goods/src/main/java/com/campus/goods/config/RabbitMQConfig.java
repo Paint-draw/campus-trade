@@ -38,6 +38,23 @@ public class RabbitMQConfig {
                                          Jackson2JsonMessageConverter jsonMessageConverter) {
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
         template.setMessageConverter(jsonMessageConverter);
+        template.setMandatory(true);
+        
+        // 配置消息发送确认回调
+        template.setConfirmCallback((correlationData, ack, cause) -> {
+            if (ack) {
+                log.debug("[RabbitMQ] 消息发送成功到Broker: {}", correlationData);
+            } else {
+                log.error("[RabbitMQ] 消息发送失败到Broker: {}, 原因: {}", correlationData, cause);
+            }
+        });
+        
+        // 配置消息返回回调（消息未路由到队列时触发）
+        template.setReturnsCallback(returned -> {
+            log.error("[RabbitMQ] 消息未路由到队列: exchange={}, routingKey={}, message={}", 
+                    returned.getExchange(), returned.getRoutingKey(), returned.getMessage());
+        });
+        
         log.info("[RabbitMQ配置] RabbitTemplate 配置完成，使用 JSON 消息转换器");
         return template;
     }

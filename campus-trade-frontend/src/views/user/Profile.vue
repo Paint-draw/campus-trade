@@ -107,9 +107,9 @@ const handleAvatarChange = async (event: Event) => {
     return
   }
   
-  // 验证文件大小（5MB）
-  if (file.size > 5 * 1024 * 1024) {
-    ElMessage.error('头像大小不能超过5MB')
+  // 验证文件大小（100MB）
+  if (file.size > 100 * 1024 * 1024) {
+    ElMessage.error('头像大小不能超过100MB')
     return
   }
   

@@ -1,6 +1,6 @@
 package com.campus.goods.dto;
 
-import jakarta.validation.constraints.*;
+import javax.validation.constraints.*;
 import lombok.Data;
 
 import java.math.BigDecimal;

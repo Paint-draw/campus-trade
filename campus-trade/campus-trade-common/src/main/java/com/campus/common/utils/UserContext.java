@@ -1,7 +1,7 @@
 package com.campus.common.utils;
 
 import com.campus.common.constant.CommonConstants;
-import jakarta.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletRequest;
 
 /**
  * 用户上下文工具类（从请求头中获取网关解析的用户信息）

@@ -5,12 +5,13 @@ spring:
   application:
     name: campus-trade-message
   config:
-    import: optional:nacos:${spring.application.name}.yaml
+    import: ""
   cloud:
     nacos:
       discovery:
         server-addr: 192.168.62.134:8848
       config:
+        enabled: false
         server-addr: 192.168.62.134:8848
         file-extension: yaml
         import-check:
@@ -20,12 +21,11 @@ spring:
     url: jdbc:mysql://192.168.62.134:3307/campus_message?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
     username: root
     password: root
-  data:
-    redis:
-      host: 192.168.62.134
-      port: 6379
-      password: ""
-      database: 3
+  redis:
+    host: 192.168.62.134
+    port: 6379
+    password: ""
+    database: 3
   rabbitmq:
     host: 192.168.62.134
     port: 5672

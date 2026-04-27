@@ -21,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -95,8 +97,17 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException("库存扣减失败，订单创建失败");
         }
 
-        // 发送订单创建消息
-        messageProducer.sendOrderCreate(order);
+        // 使用事务同步机制，确保事务提交后才发送MQ消息
+        final Order finalOrder = order;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                // 事务提交成功后发送订单创建消息
+                messageProducer.sendOrderCreate(finalOrder);
+                log.info("订单创建消息发送成功: {}", finalOrder.getOrderNo());
+            }
+        });
+        
         log.info("订单创建成功: {}", order.getOrderNo());
         return order.getOrderNo();
     }
@@ -116,8 +127,16 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         // 注意：不在这里标记商品为已售出，因为商品可能有多个库存
         // 商品状态由库存服务管理，当库存为0时会自动下架
         
-        // 发送支付消息
-        messageProducer.sendOrderPay(order);
+        // 使用事务同步机制，确保事务提交后才发送MQ消息
+        final Order finalOrder = order;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                messageProducer.sendOrderPay(finalOrder);
+                log.info("订单支付消息发送成功: {}", finalOrder.getOrderNo());
+            }
+        });
+        
         log.info("买家付款成功: {}", order.getOrderNo());
     }
 
@@ -148,7 +167,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             // 不影响取消订单的主流程
         }
         
-        messageProducer.sendOrderCancel(order);
+        // 使用事务同步机制，确保事务提交后才发送MQ消息
+        final Order finalOrder = order;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                messageProducer.sendOrderCancel(finalOrder);
+                log.info("订单取消消息发送成功: {}", finalOrder.getOrderNo());
+            }
+        });
     }
 
     @Override

@@ -22,7 +22,7 @@ public class OssService {
     private final OSS ossClient;
     private final OssConfig ossConfig;
 
-    private static final long MAX_SIZE = 10 * 1024 * 1024L; // 10MB
+    private static final long MAX_SIZE = 100 * 1024 * 1024L; // 100MB
     private static final String[] ALLOWED_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"};
 
     public String upload(MultipartFile file) {

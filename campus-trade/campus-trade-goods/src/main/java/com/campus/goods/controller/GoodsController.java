@@ -11,16 +11,19 @@ import com.campus.goods.service.GoodsService;
 import com.campus.goods.service.GoodsStockService;
 import com.campus.goods.service.OssService;
 import com.campus.goods.vo.GoodsVO;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import javax.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+import java.util.Map;
+
 @Slf4j
-@Tag(name = "商品接口")
+@Api(tags = "商品接口")
 @RestController
 @RequestMapping("/goods")
 @RequiredArgsConstructor
@@ -31,7 +34,7 @@ public class GoodsController {
     private final GoodsStockService goodsStockService;
     private final StockMessageProducer stockMessageProducer;
 
-    @Operation(summary = "发布商品")
+    @ApiOperation("发布商品")
     @PostMapping("/publish")
     public Result<Long> publish(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -39,19 +42,19 @@ public class GoodsController {
         return Result.success(goodsService.publish(userId, dto));
     }
 
-    @Operation(summary = "商品详情")
+    @ApiOperation("商品详情")
     @GetMapping("/detail/{goodsId}")
     public Result<GoodsVO> detail(@PathVariable Long goodsId) {
         return Result.success(goodsService.getGoodsDetail(goodsId));
     }
 
-    @Operation(summary = "商品列表/搜索")
+    @ApiOperation("商品列表/搜索")
     @GetMapping("/list")
     public Result<PageResult<GoodsVO>> list(GoodsQueryDTO dto) {
         return Result.success(goodsService.queryGoods(dto));
     }
 
-    @Operation(summary = "我发布的商品")
+    @ApiOperation("我发布的商品")
     @GetMapping("/my")
     public Result<PageResult<GoodsVO>> myGoods(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -62,7 +65,7 @@ public class GoodsController {
         return Result.success(goodsService.getMyGoods(userId, status, page, size));
     }
 
-    @Operation(summary = "修改商品")
+    @ApiOperation("修改商品")
     @PutMapping("/{goodsId}")
     public Result<Void> update(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -72,7 +75,7 @@ public class GoodsController {
         return Result.success();
     }
 
-    @Operation(summary = "下架商品")
+    @ApiOperation("下架商品")
     @PutMapping("/{goodsId}/off")
     public Result<Void> offShelf(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -81,7 +84,7 @@ public class GoodsController {
         return Result.success();
     }
 
-    @Operation(summary = "上架商品")
+    @ApiOperation("上架商品")
     @PutMapping("/{goodsId}/on")
     public Result<Void> onShelf(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -90,7 +93,7 @@ public class GoodsController {
         return Result.success();
     }
 
-    @Operation(summary = "标记商品为已售出（订单支付后调用）")
+    @ApiOperation("标记商品为已售出（订单支付后调用）")
     @PutMapping("/{goodsId}/sold")
     public Result<Void> markSold(@PathVariable Long goodsId) {
         log.info("[商品服务] 标记商品为已售出, goodsId={}", goodsId);
@@ -98,7 +101,7 @@ public class GoodsController {
         return Result.success();
     }
 
-    @Operation(summary = "上传商品图片")
+    @ApiOperation("上传商品图片")
     @PostMapping("/image/upload")
     public Result<String> uploadImage(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -106,23 +109,30 @@ public class GoodsController {
         return Result.success(ossService.upload(file));
     }
 
-    @Operation(summary = "检查商品库存")
+    @ApiOperation("检查商品库存")
     @GetMapping("/stock/{goodsId}")
     public Result<Integer> checkStock(@PathVariable Long goodsId) {
         return Result.success(goodsService.checkStock(goodsId));
     }
 
-    @Operation(summary = "扣减库存（订单服务调用）")
+    @ApiOperation("扣减库存（订单服务调用）")
     @PostMapping("/stock/deduct")
     public Result<Long> deductStock(@RequestBody StockDeductMessage message) {
         stockMessageProducer.sendDeductMessage(message);
         return Result.success(0L);
     }
 
-    @Operation(summary = "回滚库存（订单服务调用）")
+    @ApiOperation("回滚库存（订单服务调用）")
     @PostMapping("/stock/rollback")
     public Result<Long> rollbackStock(@RequestBody StockDeductMessage message) {
         stockMessageProducer.sendRollbackMessage(message);
         return Result.success(0L);
+    }
+
+    @ApiOperation("获取所有商品（用于ES初始化）")
+    @GetMapping("/all")
+    public Result<List<Map<String, Object>>> getAllGoods(
+            @RequestParam(name = "status", defaultValue = "1") Integer status) {
+        return Result.success(goodsService.getAllGoodsForES(status));
     }
 }

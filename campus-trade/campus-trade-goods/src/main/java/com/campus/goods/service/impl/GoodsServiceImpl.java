@@ -36,6 +36,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     private final CategoryService categoryService;
     private final UserFeignClient userFeignClient;
     private final GoodsStockService goodsStockService;
+    private final com.campus.goods.mq.GoodsEsSyncProducer goodsEsSyncProducer;
 
     private static final String[] CONDITION_DESC = {"", "全新", "几乎全新", "轻微使用痕迹", "明显使用痕迹", "有破损"};
 
@@ -59,6 +60,27 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         
         // 初始化库存到Redis
         goodsStockService.initStock(goods.getId(), goods.getStock());
+        
+        // 发送 ES 同步消息（新增）
+        try {
+            com.campus.goods.mq.GoodsSyncMessage syncMessage = 
+                com.campus.goods.mq.GoodsSyncMessage.createInsert(
+                    goods.getId(),
+                    goods.getUserId(),
+                    goods.getTitle(),
+                    goods.getDescription(),
+                    goods.getPrice(),
+                    goods.getStock(),
+                    goods.getCondition(),
+                    goods.getCategoryId(),
+                    goods.getLocation(),
+                    goods.getCreateTime() != null ? goods.getCreateTime().toString() : null,
+                    goods.getImages()
+                );
+            goodsEsSyncProducer.sendInsertMessage(syncMessage);
+        } catch (Exception e) {
+            log.error("发送 ES 同步消息失败，但不影响主流程: goodsId={}", goods.getId(), e);
+        }
         
         return goods.getId();
     }
@@ -133,6 +155,29 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
             goodsStockService.initStock(goodsId, dto.getStock());
             log.info("商品编辑，同步更新Redis库存: goodsId={}, stock={}", goodsId, dto.getStock());
         }
+        
+        // 发送 ES 同步消息（更新）
+        try {
+            com.campus.goods.mq.GoodsSyncMessage syncMessage = 
+                com.campus.goods.mq.GoodsSyncMessage.createUpdate(
+                    goods.getId(),
+                    goods.getUserId(),
+                    goods.getTitle(),
+                    goods.getDescription(),
+                    goods.getPrice(),
+                    goods.getStock(),
+                    goods.getCondition(),
+                    goods.getCategoryId(),
+                    goods.getLocation(),
+                    goods.getStatus(),
+                    goods.getViewCount(),
+                    goods.getCreateTime() != null ? goods.getCreateTime().toString() : null,
+                    goods.getImages()
+                );
+            goodsEsSyncProducer.sendUpdateMessage(syncMessage);
+        } catch (Exception e) {
+            log.error("发送 ES 同步消息失败，但不影响主流程: goodsId={}", goodsId, e);
+        }
     }
 
     @Override
@@ -143,6 +188,29 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (!goods.getUserId().equals(userId)) throw new BusinessException(ResultCode.GOODS_OWNER_NOT_MATCH);
         goods.setStatus(0);
         updateById(goods);
+        
+        // 发送 ES 同步消息（更新状态为下架）
+        try {
+            com.campus.goods.mq.GoodsSyncMessage syncMessage = 
+                com.campus.goods.mq.GoodsSyncMessage.createUpdate(
+                    goods.getId(),
+                    goods.getUserId(),
+                    goods.getTitle(),
+                    goods.getDescription(),
+                    goods.getPrice(),
+                    goods.getStock(),
+                    goods.getCondition(),
+                    goods.getCategoryId(),
+                    goods.getLocation(),
+                    0, // 状态改为下架
+                    goods.getViewCount(),
+                    goods.getCreateTime() != null ? goods.getCreateTime().toString() : null,
+                    goods.getImages()
+                );
+            goodsEsSyncProducer.sendUpdateMessage(syncMessage);
+        } catch (Exception e) {
+            log.error("发送 ES 同步消息失败，但不影响主流程: goodsId={}", goodsId, e);
+        }
     }
 
     @Override
@@ -177,6 +245,29 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
             goods.setStatus(0);
             updateById(goods);
             log.info("库存为0，自动下架商品: goodsId={}", goodsId);
+            
+            // 发送 ES 同步消息（更新状态为下架）
+            try {
+                com.campus.goods.mq.GoodsSyncMessage syncMessage = 
+                    com.campus.goods.mq.GoodsSyncMessage.createUpdate(
+                        goods.getId(),
+                        goods.getUserId(),
+                        goods.getTitle(),
+                        goods.getDescription(),
+                        goods.getPrice(),
+                        goods.getStock(),
+                        goods.getCondition(),
+                        goods.getCategoryId(),
+                        goods.getLocation(),
+                        0, // 状态改为下架
+                        goods.getViewCount(),
+                        goods.getCreateTime() != null ? goods.getCreateTime().toString() : null,
+                        goods.getImages()
+                    );
+                goodsEsSyncProducer.sendUpdateMessage(syncMessage);
+            } catch (Exception e) {
+                log.error("发送 ES 同步消息失败，但不影响主流程: goodsId={}", goodsId, e);
+            }
         }
     }
 
@@ -212,5 +303,21 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         }
         
         return vo;
+    }
+
+    @Override
+    public List<Map<String, Object>> getAllGoodsForES(Integer status) {
+        LambdaQueryWrapper<Goods> wrapper = new LambdaQueryWrapper<>();
+        if (status != null) {
+            wrapper.eq(Goods::getStatus, status);
+        }
+        List<Goods> goodsList = list(wrapper);
+        
+        return goodsList.stream()
+            .map(goods -> {
+                Map<String, Object> map = BeanUtil.beanToMap(goods);
+                return map;
+            })
+            .collect(Collectors.toList());
     }
 }

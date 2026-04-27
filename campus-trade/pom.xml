@@ -18,6 +18,7 @@
         <module>campus-trade-goods</module>
         <module>campus-trade-order</module>
         <module>campus-trade-message</module>
+        <module>campus-trade-search</module>
     </modules>
 
     <properties>
@@ -25,15 +26,16 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <spring-boot.version>3.2.5</spring-boot.version>
-        <spring-cloud.version>2023.0.1</spring-cloud.version>
-        <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
+        <spring-boot.version>2.7.18</spring-boot.version>
+        <spring-cloud.version>2021.0.9</spring-cloud.version>
+        <spring-cloud-alibaba.version>2021.0.6.0</spring-cloud-alibaba.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <hutool.version>5.8.26</hutool.version>
         <jjwt.version>0.12.5</jjwt.version>
         <aliyun-oss.version>3.17.4</aliyun-oss.version>
         <knife4j.version>4.4.0</knife4j.version>
         <lombok.version>1.18.32</lombok.version>
+        <elasticsearch.version>7.12.1</elasticsearch.version>
     </properties>
 
     <dependencyManagement>
@@ -70,20 +72,10 @@
                 <version>${project.version}</version>
             </dependency>
 
-            <!-- MyBatis-Plus（Spring Boot 3 专用 starter） -->
-            <dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-                <version>${mybatis-plus.version}</version>
-            </dependency>
+            <!-- MyBatis-Plus（Spring Boot 2 使用标准 starter） -->
             <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-boot-starter</artifactId>
-                <version>${mybatis-plus.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-core</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
 
@@ -125,11 +117,23 @@
                 <version>${aliyun-oss.version}</version>
             </dependency>
 
-            <!-- Knife4j API文档 -->
+            <!-- Knife4j API文档（Spring Boot 2 版本） -->
             <dependency>
                 <groupId>com.github.xiaoymin</groupId>
-                <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+                <artifactId>knife4j-openapi2-spring-boot-starter</artifactId>
                 <version>${knife4j.version}</version>
+            </dependency>
+
+            <!-- Elasticsearch -->
+            <dependency>
+                <groupId>org.elasticsearch.client</groupId>
+                <artifactId>elasticsearch-rest-high-level-client</artifactId>
+                <version>${elasticsearch.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.elasticsearch</groupId>
+                <artifactId>elasticsearch</artifactId>
+                <version>${elasticsearch.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

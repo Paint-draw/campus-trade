@@ -1,6 +1,7 @@
 package com.campus.order.config;
 
 import com.campus.common.constant.CommonConstants;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -8,6 +9,7 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+@Slf4j
 @Configuration
 public class RabbitMQConfig {
 
@@ -70,6 +72,22 @@ public class RabbitMQConfig {
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
         template.setMessageConverter(messageConverter());
         template.setMandatory(true);
+        
+        // 配置消息发送确认回调
+        template.setConfirmCallback((correlationData, ack, cause) -> {
+            if (ack) {
+                log.debug("[RabbitMQ] 消息发送成功到Broker: {}", correlationData);
+            } else {
+                log.error("[RabbitMQ] 消息发送失败到Broker: {}, 原因: {}", correlationData, cause);
+            }
+        });
+        
+        // 配置消息返回回调（消息未路由到队列时触发）
+        template.setReturnsCallback(returned -> {
+            log.error("[RabbitMQ] 消息未路由到队列: exchange={}, routingKey={}, message={}", 
+                    returned.getExchange(), returned.getRoutingKey(), returned.getMessage());
+        });
+        
         return template;
     }
 }

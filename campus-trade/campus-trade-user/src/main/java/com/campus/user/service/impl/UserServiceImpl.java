@@ -51,7 +51,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private String urlPrefix;
 
     private static final String TOKEN_KEY_PREFIX = "user:token:";
-    private static final long AVATAR_MAX_SIZE = 5 * 1024 * 1024L; // 5MB
+    private static final long AVATAR_MAX_SIZE = 100 * 1024 * 1024L; // 100MB
     private static final String[] ALLOWED_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"};
 
     @Override
@@ -157,7 +157,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ResultCode.FILE_UPLOAD_FAIL);
         }
         if (file.getSize() > AVATAR_MAX_SIZE) {
-            throw new BusinessException(400, "头像大小不能超过5MB");
+            throw new BusinessException(400, "头像大小不能超过100MB");
         }
         String contentType = file.getContentType();
         boolean typeOk = false;

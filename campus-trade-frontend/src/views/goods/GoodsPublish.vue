@@ -201,14 +201,14 @@ const handleUpload = async (options: UploadRequestOptions) => {
 
 const beforeUpload = (file: File) => {
   const isImage = file.type.startsWith('image/')
-  const isLt2M = file.size / 1024 / 1024 < 2
+  const isLt100M = file.size / 1024 / 1024 < 100
   if (!isImage) {
     ElMessage.error('只能上传图片文件!')
   }
-  if (!isLt2M) {
-    ElMessage.error('图片大小不能超过 2MB!')
+  if (!isLt100M) {
+    ElMessage.error('图片大小不能超过 100MB!')
   }
-  return isImage && isLt2M
+  return isImage && isLt100M
 }
 
 const handleUploadSuccess = (response: any, file: any) => {

@@ -27,7 +27,7 @@ public class PasswordGenerator {
         }
         
         System.out.println("\n========================================");
-        System.out.println("验证SQL：");
+        System.out.println("验证SQL:");
         System.out.println("SELECT id, username, SUBSTRING(password, 1, 30) as pwd_preview FROM tb_user WHERE username LIKE 'member%' ORDER BY id;");
         System.out.println("========================================");
     }

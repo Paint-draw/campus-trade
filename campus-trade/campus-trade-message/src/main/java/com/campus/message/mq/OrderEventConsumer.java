@@ -24,6 +24,7 @@ public class OrderEventConsumer {
 
     @RabbitListener(queues = ORDER_CREATE_QUEUE)
     public void onOrderCreate(Map<String, Object> data, Message amqpMsg, Channel channel) throws IOException {
+        long deliveryTag = amqpMsg.getMessageProperties().getDeliveryTag();
         try {
             Long buyerId = Long.valueOf(data.get("buyerId").toString());
             Long sellerId = Long.valueOf(data.get("sellerId").toString());
@@ -38,16 +39,27 @@ public class OrderEventConsumer {
             // 使用系统ID 0L 发送系统消息
             messageService.sendMessage(0L, dto);
 
-            channel.basicAck(amqpMsg.getMessageProperties().getDeliveryTag(), false);
+            channel.basicAck(deliveryTag, false);
             log.info("消费订单创建事件成功: orderNo={}", orderNo);
         } catch (Exception e) {
-            log.error("消费订单创建事件失败", e);
-            channel.basicNack(amqpMsg.getMessageProperties().getDeliveryTag(), false, false);
+            log.error("消费订单创建事件失败: {}", data, e);
+            // 判断是否重试过
+            Boolean redelivered = amqpMsg.getMessageProperties().getRedelivered();
+            if (Boolean.TRUE.equals(redelivered)) {
+                // 已经重试，拒绝消息进入死信队列
+                log.error("消息重试失败，进入死信队列: {}", data);
+                channel.basicNack(deliveryTag, false, false);
+            } else {
+                // 重新入队重试
+                log.warn("消息处理失败，重新入队: {}", data);
+                channel.basicNack(deliveryTag, false, true);
+            }
         }
     }
 
     @RabbitListener(queues = ORDER_PAY_QUEUE)
     public void onOrderPay(Map<String, Object> data, Message amqpMsg, Channel channel) throws IOException {
+        long deliveryTag = amqpMsg.getMessageProperties().getDeliveryTag();
         try {
             Long buyerId = Long.valueOf(data.get("buyerId").toString());
             Long sellerId = Long.valueOf(data.get("sellerId").toString());
@@ -62,16 +74,24 @@ public class OrderEventConsumer {
             // 使用系统ID 0L 发送系统消息
             messageService.sendMessage(0L, dto);
 
-            channel.basicAck(amqpMsg.getMessageProperties().getDeliveryTag(), false);
+            channel.basicAck(deliveryTag, false);
             log.info("消费订单支付事件成功: orderNo={}", orderNo);
         } catch (Exception e) {
-            log.error("消费订单支付事件失败", e);
-            channel.basicNack(amqpMsg.getMessageProperties().getDeliveryTag(), false, false);
+            log.error("消费订单支付事件失败: {}", data, e);
+            Boolean redelivered = amqpMsg.getMessageProperties().getRedelivered();
+            if (Boolean.TRUE.equals(redelivered)) {
+                log.error("消息重试失败，进入死信队列: {}", data);
+                channel.basicNack(deliveryTag, false, false);
+            } else {
+                log.warn("消息处理失败，重新入队: {}", data);
+                channel.basicNack(deliveryTag, false, true);
+            }
         }
     }
 
     @RabbitListener(queues = ORDER_CANCEL_QUEUE)
     public void onOrderCancel(Map<String, Object> data, Message amqpMsg, Channel channel) throws IOException {
+        long deliveryTag = amqpMsg.getMessageProperties().getDeliveryTag();
         try {
             Long buyerId = Long.valueOf(data.get("buyerId").toString());
             String goodsTitle = (String) data.get("goodsTitle");
@@ -83,10 +103,18 @@ public class OrderEventConsumer {
             dto.setType("SYSTEM");
             messageService.sendMessage(0L, dto);
 
-            channel.basicAck(amqpMsg.getMessageProperties().getDeliveryTag(), false);
+            channel.basicAck(deliveryTag, false);
+            log.info("消费订单取消事件成功: orderNo={}", orderNo);
         } catch (Exception e) {
-            log.error("消费订单取消事件失败", e);
-            channel.basicNack(amqpMsg.getMessageProperties().getDeliveryTag(), false, false);
+            log.error("消费订单取消事件失败: {}", data, e);
+            Boolean redelivered = amqpMsg.getMessageProperties().getRedelivered();
+            if (Boolean.TRUE.equals(redelivered)) {
+                log.error("消息重试失败，进入死信队列: {}", data);
+                channel.basicNack(deliveryTag, false, false);
+            } else {
+                log.warn("消息处理失败，重新入队: {}", data);
+                channel.basicNack(deliveryTag, false, true);
+            }
         }
     }
 }

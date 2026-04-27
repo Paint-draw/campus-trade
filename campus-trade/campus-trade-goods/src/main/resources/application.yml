@@ -1,16 +1,16 @@
 server:
   port: 8082
-
 spring:
   application:
     name: campus-trade-goods
   config:
-    import: optional:nacos:${spring.application.name}.yaml
+    import: ""
   cloud:
     nacos:
       discovery:
         server-addr: 192.168.62.134:8848
       config:
+        enabled: false
         server-addr: 192.168.62.134:8848
         file-extension: yaml
         import-check:
@@ -20,12 +20,10 @@ spring:
     url: jdbc:mysql://192.168.62.134:3307/campus_goods?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
     username: root
     password: root
-  data:
-    redis:
-      host: 192.168.62.134
-      port: 6379
-      password: ""
-      database: 1
+  redis:
+    host: 192.168.62.134
+    port: 6379
+    database: 1
   rabbitmq:
     host: 192.168.62.134
     port: 5672
@@ -44,8 +42,8 @@ spring:
           initial-interval: 1000
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 20MB
+      max-file-size: 100MB
+      max-request-size: 100MB
 
 mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
@@ -59,8 +57,8 @@ aliyun:
     endpoint: oss-cn-hangzhou.aliyuncs.com
     access-key-id: your_access_key_id
     access-key-secret: your_access_key_secret
-    bucket-name: campus-trade-zzb
-    url-prefix: https://campus-trade-zzb.oss-cn-hangzhou.aliyuncs.com/
+    bucket-name: campus-trade-paint
+    url-prefix: https://campus-trade-paint.oss-cn-hangzhou.aliyuncs.com/
 
 knife4j:
   enable: true
