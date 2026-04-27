@@ -1,0 +1,51 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: campus-trade-search
+  config:
+    import: ""
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.62.134:8848
+      config:
+        enabled: false
+        server-addr: 192.168.62.134:8848
+        file-extension: yaml
+        import-check:
+          enabled: false
+  redis:
+    host: 192.168.62.134
+    port: 6379
+    password: ""
+    database: 4
+  rabbitmq:
+    host: 192.168.62.134
+    port: 5672
+    username: rabbitmq
+    password: rabbitmq
+    virtual-host: /
+    listener:
+      simple:
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+
+# Elasticsearch配置
+elasticsearch:
+  host: 192.168.62.134
+  port: 9200
+  scheme: http
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+logging:
+  level:
+    com.campus: debug

@@ -1,0 +1,352 @@
+# Campus-Trade 校园二手交易平台
+
+[![Java](https://img.shields.io/badge/Java-17-blue.svg)](https://www.oracle.com/java/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7.18-green.svg)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2021.0.9-lightgrey.svg)](https://spring.io/projects/spring-cloud)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## 📖 项目简介
+
+Campus-Trade 是一个基于微服务架构的大学生二手物品交易平台，采用 Spring Cloud Alibaba 技术栈构建。系统支持商品发布、搜索、订单管理、在线聊天等核心功能，致力于为校园用户提供安全、便捷的二手交易服务。
+
+## ✨ 核心特性
+
+- 🏗️ **微服务架构** - 基于 Spring Cloud Alibaba 的分布式微服务设计
+- 🔐 **统一网关鉴权** - Gateway + JWT 实现统一认证和权限控制
+- 🔍 **全文搜索引擎** - Elasticsearch 实现商品高性能搜索
+- 💬 **实时消息通信** - RabbitMQ 实现异步消息处理和系统解耦
+- 💰 **高并发库存管理** - Redis + Lua 脚本防止超卖
+- 📱 **前后端分离** - Vue 3 + TypeScript 现代化前端架构
+- 📦 **对象存储** - 阿里云 OSS 存储商品图片
+- 🛡️ **消息可靠性保证** - ConfirmCallback + 重试机制 + 死信队列
+
+## 🏛️ 系统架构
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      前端 (Vue 3 + TS)                       │
+└────────────────────────┬────────────────────────────────────┘
+                         │ HTTP/HTTPS
+┌────────────────────────▼────────────────────────────────────┐
+│                   API Gateway (8080)                         │
+│              JWT鉴权 + 路由转发 + 负载均衡                     │
+└──┬──────────┬──────────┬──────────┬──────────┬──────────────┘
+   │          │          │          │          │
+┌──▼──┐  ┌───▼───┐  ┌──▼──┐  ┌───▼───┐  ┌──▼──┐
+│用户服务│  │商品服务 │  │订单服务│  │消息服务 │  │搜索服务│
+│ 8081 │  │ 8082  │  │ 8083 │  │ 8084  │  │ 8085 │
+└──┬───┘  └───┬───┘  └──┬───┘  └───┬───┘  └──┬───┘
+   │          │          │          │          │
+   │     ┌────▼────┐     │     ┌────▼────     │
+   │     │  Redis   │     │     │ RabbitMQ    │
+   │     │ (库存缓存)│     │     │ (消息队列)  │
+   │     └─────────┘     │     └─────────────┘
+   │                     │
+┌──▼─────────────────────▼──┐      ┌──────────────┐
+│   MySQL (分库设计)         │      │Elasticsearch │
+│ 用户库 | 商品库 | 订单库   │      │  (商品搜索)   │
+└───────────────────────────┘      └──────────────┘
+```
+
+## 🛠️ 技术栈
+
+### 后端技术
+| 技术 | 版本 | 说明 |
+|------|------|------|
+| Java | 17 | 开发语言 |
+| Spring Boot | 2.7.18 | 应用框架 |
+| Spring Cloud | 2021.0.9 | 微服务框架 |
+| Spring Cloud Alibaba | 2021.0.6.0 | 微服务组件 |
+| MyBatis-Plus | 3.5.7 | ORM框架 |
+| MySQL | 8.0+ | 关系型数据库 |
+| Redis | 7.0+ | 缓存数据库 |
+| RabbitMQ | 3.12+ | 消息队列 |
+| Elasticsearch | 7.12.1 | 搜索引擎 |
+| Nacos | 2.2+ | 服务注册与发现 |
+| Gateway | - | API网关 |
+| JWT | 0.12.5 | 身份认证 |
+| Hutool | 5.8.26 | Java工具库 |
+| Knife4j | 4.4.0 | API文档 |
+
+### 前端技术
+| 技术 | 说明 |
+|------|------|
+| Vue 3 | 前端框架 |
+| TypeScript | 类型安全 |
+| Vite | 构建工具 |
+| Element Plus | UI组件库 |
+| Pinia | 状态管理 |
+| Vue Router | 路由管理 |
+| Axios | HTTP客户端 |
+
+## 📁 项目结构
+
+```
+Campus-Trade/
+├── campus-trade/                      # 后端微服务
+│   ├── campus-trade-common/          # 公共模块
+│   │   ├── config/                   # 通用配置
+│   │   ├── constant/                 # 常量定义
+│   │   ├── exception/                # 异常处理
+│   │   ├── result/                   # 统一返回
+│   │   └── utils/                    # 工具类
+│   ├── campus-trade-gateway/         # API网关服务
+│   ├── campus-trade-user/            # 用户服务
+│   ├── campus-trade-goods/           # 商品服务
+│   ├── campus-trade-order/           # 订单服务
+│   ├── campus-trade-message/         # 消息服务
+│   └── campus-trade-search/          # 搜索服务
+├── campus-trade-frontend/            # 前端项目
+│   ├── src/
+│   │   ├── api/                      # API接口
+│   │   ├── components/               # 组件
+│   │   ├── views/                    # 页面
+│   │   ├── stores/                   # 状态管理
+│   │   └── router/                   # 路由
+│   └── ...
+└── README.md
+```
+
+## 🚀 快速开始
+
+### 环境要求
+
+- JDK 17+
+- Maven 3.8+
+- MySQL 8.0+
+- Redis 7.0+
+- RabbitMQ 3.12+
+- Elasticsearch 7.12.1
+- Nacos 2.2+
+- Node.js 16+ (前端)
+
+### 后端启动
+
+#### 1. 克隆项目
+```bash
+git clone https://github.com/yourusername/Campus-Trade.git
+cd Campus-Trade
+```
+
+#### 2. 数据库初始化
+```sql
+-- 创建数据库
+CREATE DATABASE campus_user DEFAULT CHARACTER SET utf8mb4;
+CREATE DATABASE campus_goods DEFAULT CHARACTER SET utf8mb4;
+CREATE DATABASE campus_order DEFAULT CHARACTER SET utf8mb4;
+CREATE DATABASE campus_message DEFAULT CHARACTER SET utf8mb4;
+
+-- 导入SQL脚本（如果有）
+```
+
+#### 3. 配置环境变量
+
+设置阿里云OSS密钥（重要：不要硬编码在配置文件中）:
+```bash
+# Windows PowerShell
+$env:ALIYUN_OSS_ACCESS_KEY_ID="your_access_key_id"
+$env:ALIYUN_OSS_ACCESS_KEY_SECRET="your_access_key_secret"
+
+# Linux/Mac
+export ALIYUN_OSS_ACCESS_KEY_ID="your_access_key_id"
+export ALIYUN_OSS_ACCESS_KEY_SECRET="your_access_key_secret"
+```
+
+#### 4. 修改配置
+
+根据实际情况修改各服务的 `application.yml`:
+- MySQL 连接信息
+- Redis 连接信息
+- RabbitMQ 连接信息
+- Nacos 地址
+- Elasticsearch 地址
+
+#### 5. 编译打包
+```bash
+cd campus-trade
+mvn clean install -DskipTests
+```
+
+#### 6. 启动服务
+
+按顺序启动服务：
+```bash
+# 1. 启动Nacos (如果未启动)
+cd nacos/bin
+startup.cmd -m standalone
+
+# 2. 启动各微服务
+cd campus-trade-gateway && mvn spring-boot:run
+cd campus-trade-user && mvn spring-boot:run
+cd campus-trade-goods && mvn spring-boot:run
+cd campus-trade-order && mvn spring-boot:run
+cd campus-trade-message && mvn spring-boot:run
+cd campus-trade-search && mvn spring-boot:run
+```
+
+### 前端启动
+
+```bash
+cd campus-trade-frontend
+npm install
+npm run dev
+```
+
+访问: `http://localhost:5173`
+
+## 📚 核心功能
+
+### 1. 用户模块
+- 用户注册/登录（JWT认证）
+- 个人信息管理
+- 收货地址管理
+
+### 2. 商品模块
+- 商品发布（支持多图上传）
+- 商品列表展示
+- 商品详情查看
+- 商品编辑/下架
+- 我的商品管理
+
+### 3. 搜索模块
+- Elasticsearch 全文搜索
+- 关键词高亮
+- 多条件筛选（价格、成色、分类）
+- 分页排序
+
+### 4. 订单模块
+- 创建订单
+- 订单支付
+- 订单确认
+- 订单取消
+- 订单列表（买家/卖家视角）
+
+### 5. 消息模块
+- 实时聊天
+- 系统通知
+- 消息列表
+
+### 6. 库存管理
+- Redis 缓存库存
+- Lua 脚本原子扣减
+- 防止超卖
+- 库存同步到数据库
+
+## 🔌 API文档
+
+启动服务后访问 Knife4j 文档：
+- 用户服务: `http://localhost:8081/doc.html`
+- 商品服务: `http://localhost:8082/doc.html`
+- 订单服务: `http://localhost:8083/doc.html`
+- 消息服务: `http://localhost:8084/doc.html`
+- 搜索服务: `http://localhost:8085/doc.html`
+
+## 📦 部署
+
+### Docker 部署（推荐）
+
+```yaml
+# docker-compose.yml (示例)
+version: '3.8'
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+  
+  redis:
+    image: redis:7.0
+    ports:
+      - "6379:6379"
+  
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+  
+  elasticsearch:
+    image: elasticsearch:7.12.1
+    environment:
+      - discovery.type=single-node
+    ports:
+      - "9200:9200"
+  
+  nacos:
+    image: nacos/nacos-server:2.2.0
+    ports:
+      - "8848:8848"
+```
+
+### 生产环境配置
+
+1. 使用配置中心管理配置
+2. 敏感信息使用环境变量或密钥管理服务
+3. 配置日志收集和监控
+4. 启用 HTTPS
+5. 配置负载均衡
+6. 数据库主从分离
+
+## 🔍 项目亮点
+
+### 1. 消息可靠性保证
+- **ConfirmCallback**: 消息发送到 Broker 的确认机制
+- **ReturnCallback**: 消息未路由到队列的处理
+- **重试机制**: 消息处理失败自动重试
+- **死信队列**: 重试失败的消息进入死信队列
+
+### 2. 高并发库存管理
+- **Redis 缓存**: 库存数据缓存，提高读取性能
+- **Lua 脚本**: 原子性扣减库存，防止超卖
+- **防重复扣减**: 订单级别去重
+- **异步同步**: 库存变更异步同步到数据库
+
+### 3. 分布式事务处理
+- **事务同步机制**: 使用 `TransactionSynchronizationManager` 确保事务提交后发送 MQ 消息
+- **最终一致性**: 通过消息队列实现服务间最终一致性
+- **补偿机制**: 失败消息重试和死信队列处理
+
+### 4. 搜索优化
+- **Elasticsearch**: 高性能全文搜索
+- **数据同步**: 双写模式（MQ + Canal）保证数据一致性
+- **分词优化**: 中文分词器支持
+
+## ❓ 常见问题
+
+### Q1: 启动时提示找不到 Nacos？
+A: 确保 Nacos 已启动，并检查 `application.yml` 中的 Nacos 地址配置。
+
+### Q2: Redis 连接失败？
+A: 检查 Redis 服务是否启动，以及配置文件中的连接信息是否正确。
+
+### Q3: 消息队列消息丢失？
+A: 项目已实现消息确认机制和重试机制，检查 RabbitMQ 配置和日志。
+
+### Q4: Elasticsearch 搜索无结果？
+A: 检查 ES 服务是否启动，以及商品数据是否已同步到 ES。
+
+## 📝 开发规范
+
+- 遵循阿里巴巴 Java 开发手册
+- 使用统一的 Result 封装返回结果
+- 异常统一由 GlobalExceptionHandler 处理
+- 使用 Lombok 简化代码
+- 提交代码前运行代码格式化工具
+
+## 👥 贡献指南
+
+欢迎提交 Issue 和 Pull Request！
+
+## 📄 许可证
+
+MIT License
+
+## 📧 联系方式
+
+如有问题，欢迎联系！
+
+---
+
+⭐ 如果这个项目对你有帮助，请给一个 Star 支持一下！
