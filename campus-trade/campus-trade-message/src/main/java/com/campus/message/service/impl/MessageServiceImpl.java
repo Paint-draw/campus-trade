@@ -75,6 +75,18 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
             sessionLatest.putIfAbsent(m.getSessionId(), m);
         }
 
+        // 批量查询所有会话的未读数，避免 N+1
+        List<String> sessionIds = new ArrayList<>(sessionLatest.keySet());
+        Map<String, Long> unreadCountMap = Collections.emptyMap();
+        if (!sessionIds.isEmpty()) {
+            unreadCountMap = list(new LambdaQueryWrapper<Message>()
+                    .in(Message::getSessionId, sessionIds)
+                    .eq(Message::getReceiverId, userId)
+                    .eq(Message::getIsRead, 0))
+                    .stream()
+                    .collect(Collectors.groupingBy(Message::getSessionId, Collectors.counting()));
+        }
+
         List<SessionVO> result = new ArrayList<>();
         for (Map.Entry<String, Message> entry : sessionLatest.entrySet()) {
             Message m = entry.getValue();
@@ -84,12 +96,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
             vo.setTargetUserId(targetId);
             vo.setLastMessage(m.getContent());
             vo.setLastTime(m.getCreateTime());
-            // 统计未读数
-            long unread = count(new LambdaQueryWrapper<Message>()
-                    .eq(Message::getSessionId, m.getSessionId())
-                    .eq(Message::getReceiverId, userId)
-                    .eq(Message::getIsRead, 0));
-            vo.setUnreadCount((int) unread);
+            vo.setUnreadCount(unreadCountMap.getOrDefault(m.getSessionId(), 0L).intValue());
             result.add(vo);
         }
         return result;

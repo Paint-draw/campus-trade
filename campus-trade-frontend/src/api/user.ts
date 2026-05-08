@@ -30,8 +30,7 @@ export const userApi = {
   uploadAvatar: (file: File) => {
     const form = new FormData()
     form.append('file', file)
-    return request.post<any, string>('/user/avatar/upload', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    // 不设置 Content-Type，让浏览器自动添加 boundary
+    return request.post<any, string>('/user/avatar/upload', form)
   },
 }

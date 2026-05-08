@@ -82,7 +82,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setRemark(dto.getRemark());
         save(order);
 
-        // 扣减库存（通过MQ异步处理）
+        // 同步扣减库存（需要实时获取扣减结果以判断库存是否充足）
         try {
             Map<String, Object> deductMessage = new java.util.HashMap<>();
             deductMessage.put("goodsId", dto.getGoodsId());
@@ -90,10 +90,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             deductMessage.put("userId", buyerId);
             deductMessage.put("quantity", 1);
             deductMessage.put("type", "deduct");
-            goodsFeignClient.deductStock(deductMessage);
-            log.info("发送库存扣减消息: goodsId={}, orderId={}", dto.getGoodsId(), order.getId());
+            Result<?> deductResult = goodsFeignClient.deductStock(deductMessage);
+            if (!deductResult.isSuccess()) {
+                log.error("库存扣减失败: goodsId={}, orderId={}, msg={}", 
+                        dto.getGoodsId(), order.getId(), deductResult.getMessage());
+                throw new BusinessException(deductResult.getMessage() != null 
+                        ? deductResult.getMessage() : "库存扣减失败，订单创建失败");
+            }
+            log.info("库存扣减成功: goodsId={}, orderId={}", dto.getGoodsId(), order.getId());
+        } catch (BusinessException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("发送库存扣减消息失败，回滚订单: orderId={}", order.getId(), e);
+            log.error("发送库存扣减请求失败，回滚订单: orderId={}", order.getId(), e);
             throw new BusinessException("库存扣减失败，订单创建失败");
         }
 

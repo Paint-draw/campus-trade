@@ -107,13 +107,16 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
                 boolQuery.filter(QueryBuilders.termQuery("categoryId", searchDTO.getCategoryId()));
             }
             
-            // 价格范围筛选（price是keyword类型，需要特殊处理）
+            // 价格范围筛选（price为scaled_float类型，支持数值范围查询）
             if (searchDTO.getMinPrice() != null || searchDTO.getMaxPrice() != null) {
-                BigDecimal minPrice = searchDTO.getMinPrice() != null ? searchDTO.getMinPrice() : BigDecimal.ZERO;
-                BigDecimal maxPrice = searchDTO.getMaxPrice() != null ? searchDTO.getMaxPrice() : new BigDecimal("999999999");
-                boolQuery.filter(QueryBuilders.rangeQuery("price")
-                        .gte(minPrice.toString())
-                        .lte(maxPrice.toString()));
+                if (searchDTO.getMinPrice() != null) {
+                    boolQuery.filter(QueryBuilders.rangeQuery("price")
+                            .gte(searchDTO.getMinPrice().doubleValue()));
+                }
+                if (searchDTO.getMaxPrice() != null) {
+                    boolQuery.filter(QueryBuilders.rangeQuery("price")
+                            .lte(searchDTO.getMaxPrice().doubleValue()));
+                }
             }
             
             // 商品成色筛选

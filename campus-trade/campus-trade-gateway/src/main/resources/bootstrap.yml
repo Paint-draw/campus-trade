@@ -1,0 +1,18 @@
+# ============================================
+# Nacos Config Center 配置（bootstrap.yml 优先级高于 application.yml）
+# ============================================
+spring:
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.62.134:8848
+        namespace: public
+        group: DEFAULT_GROUP
+        file-extension: yaml
+        # 共享配置（所有服务通用配置）
+        shared-configs:
+          - data-id: campus-trade-common.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+        # 注意：本服务自己的配置（campus-trade-gateway.yaml）由 Nacos 根据
+        # spring.application.name 自动加载，无需在 extension-configs 中重复指定

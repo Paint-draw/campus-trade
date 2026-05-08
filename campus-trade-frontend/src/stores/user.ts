@@ -24,9 +24,10 @@ export const useUserStore = defineStore(
 
     const isAdmin = computed(() => userInfo.value?.role === 'ADMIN')
 
-    function setToken(t: string, expireMs = 7 * 24 * 60 * 60 * 1000) {
+    function setToken(t: string, expireMs?: number) {
       token.value = t
-      tokenExpire.value = Date.now() + expireMs
+      // 默认7天，优先使用传入的过期时间
+      tokenExpire.value = Date.now() + (expireMs ?? 7 * 24 * 60 * 60 * 1000)
     }
 
     function setUserInfo(info: UserVO) {

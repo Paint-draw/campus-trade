@@ -34,9 +34,8 @@ export const goodsApi = {
   uploadImage: (file: File) => {
     const form = new FormData()
     form.append('file', file)
-    return request.post<any, string>('/goods/image/upload', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    // 不设置 Content-Type，让浏览器自动添加 boundary
+    return request.post<any, string>('/goods/image/upload', form)
   },
 
   // 分类列表

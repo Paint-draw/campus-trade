@@ -88,10 +88,12 @@ public class ElasticsearchIndexInitializer {
                     "      \"search_analyzer\": \"ik_smart\"\n" +
                     "    },\n" +
                     "    \"price\": {\n" +
-                    "      \"type\": \"keyword\"\n" +
+                    "      \"type\": \"scaled_float\",\n" +
+                    "      \"scaling_factor\": 100\n" +
                     "    },\n" +
                     "    \"originalPrice\": {\n" +
-                    "      \"type\": \"keyword\"\n" +
+                    "      \"type\": \"scaled_float\",\n" +
+                    "      \"scaling_factor\": 100\n" +
                     "    },\n" +
                     "    \"images\": {\n" +
                     "      \"type\": \"keyword\"\n" +

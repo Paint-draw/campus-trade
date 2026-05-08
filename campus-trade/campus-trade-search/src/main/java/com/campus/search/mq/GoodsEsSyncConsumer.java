@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.io.IOException;
-import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -26,7 +26,8 @@ public class GoodsEsSyncConsumer {
     @Resource
     private GoodsSearchService goodsSearchService;
 
-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    // 兼容 ISO 格式: 2026-04-27T20:11:19 或 2026-05-07T00:38:54.915677900
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     /**
      * 监听商品 ES 同步队列
@@ -35,14 +36,15 @@ public class GoodsEsSyncConsumer {
     @RabbitListener(queues = GoodsEsSyncMQConfig.GOODS_ES_QUEUE)
     public void handleGoodsSync(Message message, Channel channel) throws IOException {
         long deliveryTag = message.getMessageProperties().getDeliveryTag();
+        GoodsSyncMessage syncMessage = null;
         
         try {
             // 从消息体中获取JSON字符串
-            String jsonBody = new String(message.getBody(), "UTF-8");
+            String jsonBody = new String(message.getBody(), StandardCharsets.UTF_8);
             log.info("收到商品 ES 同步消息: {}", jsonBody);
             
             // 手动反序列化为本地 GoodsSyncMessage 类型
-            GoodsSyncMessage syncMessage = JSONUtil.toBean(jsonBody, GoodsSyncMessage.class);
+            syncMessage = JSONUtil.toBean(jsonBody, GoodsSyncMessage.class);
 
             log.info("解析消息成功: goodsId={}, type={}", 
                     syncMessage.getGoodsId(), syncMessage.getType());
@@ -56,20 +58,24 @@ public class GoodsEsSyncConsumer {
                     syncMessage.getGoodsId(), syncMessage.getType());
             
         } catch (Exception e) {
-            log.error("处理商品 ES 同步消息失败: goodsId={}, type={}", 
-                    syncMessage.getGoodsId(), syncMessage.getType(), e);
+            if (syncMessage != null) {
+                log.error("处理商品 ES 同步消息失败: goodsId={}, type={}", 
+                        syncMessage.getGoodsId(), syncMessage.getType(), e);
+            } else {
+                log.error("处理商品 ES 同步消息失败（反序列化前）", e);
+            }
             
             // 判断是否重新入队
             Boolean redelivered = message.getMessageProperties().getRedelivered();
             if (Boolean.TRUE.equals(redelivered)) {
                 // 已经重试过，拒绝消息并进入死信队列
-                log.error("消息重试失败，进入死信队列: goodsId={}, type={}", 
-                        syncMessage.getGoodsId(), syncMessage.getType());
+                log.error("消息重试失败，进入死信队列: goodsId={}", 
+                        syncMessage != null ? syncMessage.getGoodsId() : "unknown");
                 channel.basicNack(deliveryTag, false, false);
             } else {
                 // 重新入队重试
-                log.warn("消息处理失败，重新入队: goodsId={}, type={}", 
-                        syncMessage.getGoodsId(), syncMessage.getType());
+                log.warn("消息处理失败，重新入队: goodsId={}", 
+                        syncMessage != null ? syncMessage.getGoodsId() : "unknown");
                 channel.basicNack(deliveryTag, false, true);
             }
         }

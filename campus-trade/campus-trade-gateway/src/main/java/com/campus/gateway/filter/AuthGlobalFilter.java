@@ -13,6 +13,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -39,6 +40,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     private String jwtSecret;
 
     private final WhiteListConfig whiteListConfig;
+    private final StringRedisTemplate stringRedisTemplate;
 
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -52,13 +54,16 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
         // 白名单放行
         List<String> whiteList = whiteListConfig.getWhiteList();
+        log.debug("[网关鉴权] 请求路径={}, 清洗后={}, 白名单={}", path, cleanPath, whiteList);
         if (whiteList != null) {
             for (String pattern : whiteList) {
                 if (pathMatcher.match(pattern, cleanPath)) {
+                    log.info("[网关鉴权] 白名单放行: {} 匹配 {}", cleanPath, pattern);
                     return chain.filter(exchange);
                 }
             }
         }
+        log.warn("[网关鉴权] 未匹配白名单，需要Token: path={}, cleanPath={}, whiteList={}", path, cleanPath, whiteList);
 
         // 获取 Token
         String token = request.getHeaders().getFirst(CommonConstants.TOKEN_HEADER);
@@ -75,6 +80,14 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             Claims claims = JwtUtil.parseToken(token, jwtSecret);
             Long userId = Long.valueOf(claims.get("userId").toString());
             String role = (String) claims.get("role");
+
+            // 检查 Token 黑名单（登出/修改密码后失效）
+            String blacklistKey = "user:token:" + userId;
+            String cachedToken = stringRedisTemplate.opsForValue().get(blacklistKey);
+            if (cachedToken != null && !token.equals(cachedToken)) {
+                log.warn("[网关鉴权] Token已被登出失效: userId={}", userId);
+                return writeUnauthorized(exchange, "Token已失效，请重新登录");
+            }
 
             // 调试日志：输出从token中解析的用户ID
             log.info("[网关鉴权] 路径={}, userId={}, role={}", cleanPath, userId, role);

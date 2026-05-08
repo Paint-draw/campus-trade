@@ -6,9 +6,9 @@ import { useUserStore } from '@/stores/user'
 const request = axios.create({
   baseURL: '/api',
   timeout: 15000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  // 不设置默认 Content-Type，axios 会根据数据类型自动设置：
+  // - JSON 对象 → application/json
+  // - FormData  → multipart/form-data（浏览器自动加 boundary）
 })
 
 // 请求拦截器 - 自动携带 Token

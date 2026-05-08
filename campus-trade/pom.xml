@@ -65,6 +65,20 @@
                 <scope>import</scope>
             </dependency>
 
+            <!-- Nacos Config -->
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+            </dependency>
+
+            <!-- Spring Cloud Bootstrap（Spring Cloud 2021+ 需要显式引入） -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-bootstrap</artifactId>
+                <version>3.1.9</version>
+            </dependency>
+
             <!-- 内部模块 -->
             <dependency>
                 <groupId>com.campus</groupId>
@@ -141,13 +155,15 @@
     <build>
         <pluginManagement>
             <plugins>
-                <!-- 统一编译配置：开启 -parameters，确保 Spring MVC @RequestParam 等可通过反射获取参数名 -->
+                <!-- 统一编译配置：强制使用 JDK17，开启 -parameters 确保 Spring MVC 参数名反射 -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.11.0</version>
                     <configuration>
-                        <source>${java.version}</source>
-                        <target>${java.version}</target>
+                        <fork>true</fork>
+                        <executable>D:\JDK17\bin\javac.exe</executable>
+                        <release>17</release>
                         <compilerArgs>
                             <arg>-parameters</arg>
                         </compilerArgs>

@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -93,7 +94,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         }
         // 异步增加浏览量
         baseMapper.incrementViewCount(goodsId);
-        return convertToVO(goods);
+        return convertToVO(goods, null);
     }
 
     @Override
@@ -115,7 +116,13 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         }
 
         Page<Goods> page = page(new Page<>(dto.getPage(), dto.getSize()), wrapper);
-        List<GoodsVO> records = page.getRecords().stream().map(this::convertToVO).collect(Collectors.toList());
+        
+        // 批量预加载分类信息，避免 N+1 查询
+        Map<Long, Category> categoryMap = loadCategoryMap(page.getRecords());
+        
+        List<GoodsVO> records = page.getRecords().stream()
+                .map(g -> convertToVO(g, categoryMap))
+                .collect(Collectors.toList());
         return PageResult.of(page.getCurrent(), page.getSize(), page.getTotal(), records);
     }
 
@@ -126,7 +133,10 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
                         .eq(Goods::getUserId, userId)
                         .eq(status != null, Goods::getStatus, status)
                         .orderByDesc(Goods::getCreateTime));
-        List<GoodsVO> records = p.getRecords().stream().map(this::convertToVO).collect(Collectors.toList());
+        Map<Long, Category> categoryMap = loadCategoryMap(p.getRecords());
+        List<GoodsVO> records = p.getRecords().stream()
+                .map(g -> convertToVO(g, categoryMap))
+                .collect(Collectors.toList());
         return PageResult.of(p.getCurrent(), p.getSize(), p.getTotal(), records);
     }
 
@@ -271,7 +281,26 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         }
     }
 
+    /**
+     * 批量预加载分类信息
+     */
+    private Map<Long, Category> loadCategoryMap(List<Goods> goodsList) {
+        if (goodsList.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Long> categoryIds = goodsList.stream()
+                .map(Goods::getCategoryId)
+                .distinct()
+                .collect(Collectors.toList());
+        return categoryService.listByIds(categoryIds).stream()
+                .collect(Collectors.toMap(Category::getId, c -> c));
+    }
+
     private GoodsVO convertToVO(Goods goods) {
+        return convertToVO(goods, null);
+    }
+
+    private GoodsVO convertToVO(Goods goods, Map<Long, Category> categoryMap) {
         GoodsVO vo = new GoodsVO();
         BeanUtil.copyProperties(goods, vo);
         if (StringUtils.hasText(goods.getImages())) {
@@ -280,9 +309,18 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (goods.getCondition() != null && goods.getCondition() >= 1 && goods.getCondition() <= 5) {
             vo.setConditionDesc(CONDITION_DESC[goods.getCondition()]);
         }
-        Category category = categoryService.getById(goods.getCategoryId());
-        if (category != null) {
-            vo.setCategoryName(category.getName());
+        
+        // 优先使用批量预加载的分类信息
+        if (categoryMap != null) {
+            Category category = categoryMap.get(goods.getCategoryId());
+            if (category != null) {
+                vo.setCategoryName(category.getName());
+            }
+        } else {
+            Category category = categoryService.getById(goods.getCategoryId());
+            if (category != null) {
+                vo.setCategoryName(category.getName());
+            }
         }
         
         // 获取实时库存

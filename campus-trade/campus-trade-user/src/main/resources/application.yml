@@ -11,51 +11,8 @@ spring:
       discovery:
         server-addr: 192.168.62.134:8848
       config:
-        enabled: false
+        enabled: true
         server-addr: 192.168.62.134:8848
         file-extension: yaml
         import-check:
           enabled: false
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://192.168.62.134:3307/campus_user?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
-    username: root
-    password: root
-  redis:
-    host: 192.168.62.134
-    port: 6379
-    database: 0
-  servlet:
-    multipart:
-      max-file-size: 100MB
-      max-request-size: 100MB
-
-mybatis-plus:
-  mapper-locations: classpath:mapper/*.xml
-  type-aliases-package: com.campus.user.entity
-  configuration:
-    map-underscore-to-camel-case: true
-
-jwt:
-  secret: campus-trade-secret-key-must-be-at-least-256-bits
-  expiration: 604800000
-
-aliyun:
-  oss:
-    endpoint: oss-cn-hangzhou.aliyuncs.com
-    access-key-id: your_access_key_id
-    access-key-secret: your_access_key_secret
-    bucket-name: campus-trade-paint
-    url-prefix: https://campus-trade-paint.oss-cn-hangzhou.aliyuncs.com/
-
-
-knife4j:
-  enable: true
-  setting:
-    language: zh_cn
-
-logging:
-  level:
-    com.campus: debug
-    org.springframework.data.redis: debug
-    io.lettuce.core: debug

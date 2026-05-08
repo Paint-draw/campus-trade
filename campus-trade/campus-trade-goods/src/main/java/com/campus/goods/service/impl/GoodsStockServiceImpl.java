@@ -60,6 +60,26 @@ public class GoodsStockServiceImpl implements GoodsStockService {
                     String.valueOf(userId)
             );
 
+            if (result == null) {
+                log.warn("库存Key不存在，尝试从DB初始化: goodsId={}", goodsId);
+                Goods goods = goodsMapper.selectById(goodsId);
+                if (goods != null) {
+                    initStock(goodsId, goods.getStock());
+                    result = stringRedisTemplate.execute(
+                            deductStockScript,
+                            Arrays.asList(stockKey, orderKey),
+                            String.valueOf(quantity),
+                            String.valueOf(orderId),
+                            String.valueOf(userId)
+                    );
+                }
+            }
+
+            if (result == null) {
+                log.error("库存初始化失败: goodsId={}", goodsId);
+                throw new RuntimeException("库存数据异常");
+            }
+
             if (result == -1) {
                 log.warn("库存不足: goodsId={}, quantity={}", goodsId, quantity);
                 return -1L;
@@ -88,6 +108,11 @@ public class GoodsStockServiceImpl implements GoodsStockService {
                     String.valueOf(quantity),
                     String.valueOf(orderId)
             );
+
+            if (result == null) {
+                log.warn("回滚库存：Key不存在，跳过: goodsId={}, orderId={}", goodsId, orderId);
+                return 0L;
+            }
 
             if (result == -1) {
                 log.warn("没有扣减记录，无需回滚: goodsId={}, orderId={}", goodsId, orderId);
@@ -133,14 +158,18 @@ public class GoodsStockServiceImpl implements GoodsStockService {
     @Override
     public void syncStockToDb(Long goodsId) {
         Integer stock = getStock(goodsId);
-        Goods goods = new Goods();
-        goods.setId(goodsId);
+        // 先查出完整对象，避免 updateById 覆盖其他字段为 null
+        Goods goods = goodsMapper.selectById(goodsId);
+        if (goods == null) {
+            log.warn("同步库存失败，商品不存在: goodsId={}", goodsId);
+            return;
+        }
         goods.setStock(stock);
         goodsMapper.updateById(goods);
         log.info("同步库存到数据库: goodsId={}, stock={}", goodsId, stock);
         
         // 如果库存为0，自动下架商品
-        if (stock == 0) {
+        if (stock != null && stock == 0) {
             goodsMapper.autoOffShelf(goodsId);
             log.info("库存为0，自动下架商品: goodsId={}", goodsId);
         }
