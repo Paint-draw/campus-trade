@@ -25,6 +25,8 @@ public class GoodsVO {
     private String conditionDesc;
     private Integer status;
     private Integer viewCount;
+    private Integer favoriteCount;
+    private Integer soldCount;
     private String location;
     private Integer stock;
     private LocalDateTime createTime;

@@ -24,7 +24,6 @@ public class RabbitMQConfig {
     @Bean
     @Primary
     public Jackson2JsonMessageConverter jsonMessageConverter() {
-        log.info("[RabbitMQ配置] 创建 JSON 消息转换器");
         return new Jackson2JsonMessageConverter();
     }
 
@@ -43,7 +42,6 @@ public class RabbitMQConfig {
         // 配置消息发送确认回调
         template.setConfirmCallback((correlationData, ack, cause) -> {
             if (ack) {
-                log.debug("[RabbitMQ] 消息发送成功到Broker: {}", correlationData);
             } else {
                 log.error("[RabbitMQ] 消息发送失败到Broker: {}, 原因: {}", correlationData, cause);
             }
@@ -55,7 +53,6 @@ public class RabbitMQConfig {
                     returned.getExchange(), returned.getRoutingKey(), returned.getMessage());
         });
         
-        log.info("[RabbitMQ配置] RabbitTemplate 配置完成，使用 JSON 消息转换器");
         return template;
     }
 
@@ -74,7 +71,6 @@ public class RabbitMQConfig {
         configurer.configure(factory, connectionFactory);
         factory.setMessageConverter(jsonMessageConverter);
         
-        log.info("[RabbitMQ配置] RabbitListenerContainerFactory 配置完成，使用 JSON 消息转换器");
         return factory;
     }
 }

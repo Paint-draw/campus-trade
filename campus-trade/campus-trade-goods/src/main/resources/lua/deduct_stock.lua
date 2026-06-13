@@ -1,31 +1,33 @@
 -- Redis + Lua 原子性库存扣减脚本
 -- KEYS[1]: 库存key (goods:stock:{goodsId})
--- KEYS[2]: 订单ID key (用于记录扣减记录，防止重复扣减)
+-- KEYS[2]: 防重key (goods:stock:lock:{orderId})
 -- ARGV[1]: 扣减数量
 -- ARGV[2]: 订单ID
 -- ARGV[3]: 用户ID
+--
+-- 返回值: -3=库存key不存在 -2=重复扣减 -1=库存不足 >=0=扣减后剩余库存
 
--- 1. 检查库存是否足够
-local stock = tonumber(redis.call('GET', KEYS[1]) or "0")
+-- 0. 库存 key 不存在，返回 -3 让 Java 从 DB 初始化
+if redis.call('EXISTS', KEYS[1]) == 0 then
+    return -3
+end
+
+-- 1. 检查库存
+local stock = tonumber(redis.call('GET', KEYS[1]))
 local deduct = tonumber(ARGV[1])
 
 if stock < deduct then
-    -- 库存不足
     return -1
 end
 
--- 2. 检查是否已经扣减过（防止重复扣减）
-local orderKey = KEYS[2]
-if redis.call('EXISTS', orderKey) == 1 then
-    -- 已经扣减过
+-- 2. 防重复扣减
+if redis.call('EXISTS', KEYS[2]) == 1 then
     return -2
 end
 
--- 3. 执行扣减
+-- 3. 扣减
 redis.call('DECRBY', KEYS[1], deduct)
+redis.call('SET', KEYS[2], ARGV[2] .. ":" .. ARGV[3], 'EX', 86400)
 
--- 4. 记录扣减记录（设置过期时间24小时）
-redis.call('SET', orderKey, ARGV[2] .. ":" .. ARGV[3], 'EX', 86400)
-
--- 5. 返回剩余库存
+-- 4. 返回剩余库存
 return redis.call('GET', KEYS[1])

@@ -45,6 +45,12 @@ public class Goods implements Serializable {
     /** 浏览次数 */
     private Integer viewCount;
 
+    /** 收藏数 */
+    private Integer favoriteCount;
+
+    /** 售出量 */
+    private Integer soldCount;
+
     /** 校区/地址 */
     private String location;
 

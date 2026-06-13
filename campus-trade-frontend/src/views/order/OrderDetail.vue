@@ -70,12 +70,10 @@ const fetchOrder = async () => {
   try {
     // 保持ID为字符串类型，避免雪花ID精度丢失
     const orderId = route.params.id as string
-    console.log('[订单详情] 订单ID:', orderId)
     
     // 响应拦截器已返回 res.data，所以 res 就是 OrderVO 对象
     const res = await orderApi.detail(orderId)
     order.value = res
-    console.log('[订单详情] 订单数据:', order.value)
   } catch (error: any) {
     console.error('[订单详情] 加载失败:', error)
     ElMessage.error(error.message || '订单不存在')

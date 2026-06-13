@@ -6,7 +6,6 @@ import com.campus.common.result.Result;
 import com.campus.goods.dto.GoodsPublishDTO;
 import com.campus.goods.dto.GoodsQueryDTO;
 import com.campus.goods.dto.StockDeductMessage;
-import com.campus.goods.mq.StockMessageProducer;
 import com.campus.goods.service.GoodsService;
 import com.campus.goods.service.GoodsStockService;
 import com.campus.goods.service.OssService;
@@ -32,7 +31,6 @@ public class GoodsController {
     private final GoodsService goodsService;
     private final OssService ossService;
     private final GoodsStockService goodsStockService;
-    private final StockMessageProducer stockMessageProducer;
 
     @ApiOperation("发布商品")
     @PostMapping("/publish")
@@ -115,18 +113,27 @@ public class GoodsController {
         return Result.success(goodsService.checkStock(goodsId));
     }
 
-    @ApiOperation("扣减库存（订单服务调用）")
+    @ApiOperation("预扣库存（同步 Redis Lua，结果即真实库存状态）")
     @PostMapping("/stock/deduct")
     public Result<Long> deductStock(@RequestBody StockDeductMessage message) {
-        stockMessageProducer.sendDeductMessage(message);
-        return Result.success(0L);
+        Long result = goodsStockService.deductStock(
+                message.getGoodsId(), message.getOrderId(),
+                message.getUserId(), message.getQuantity());
+        if (result == null || result <= 0) return Result.fail("库存扣减失败");
+        goodsStockService.syncStockToDb(message.getGoodsId());
+        log.info("[库存] 预扣: goodsId={}, orderId={}, 剩余={}", message.getGoodsId(), message.getOrderId(), result);
+        return Result.success(result);
     }
 
-    @ApiOperation("回滚库存（订单服务调用）")
+    @ApiOperation("释放库存（同步 Redis Lua，订单取消时调用）")
     @PostMapping("/stock/rollback")
     public Result<Long> rollbackStock(@RequestBody StockDeductMessage message) {
-        stockMessageProducer.sendRollbackMessage(message);
-        return Result.success(0L);
+        Long result = goodsStockService.rollbackStock(
+                message.getGoodsId(), message.getOrderId(), message.getQuantity());
+        if (result == null || result <= 0) return Result.fail("库存释放失败");
+        goodsStockService.syncStockToDb(message.getGoodsId());
+        log.info("[库存] 释放: goodsId={}, orderId={}, 恢复后={}", message.getGoodsId(), message.getOrderId(), result);
+        return Result.success(result);
     }
 
     @ApiOperation("获取所有商品（用于ES初始化）")

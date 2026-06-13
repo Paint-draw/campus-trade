@@ -14,7 +14,9 @@
           :key="msg.id"
           :class="['msg-row', msg.senderId === currentUserId ? 'self' : 'other']"
         >
-          <el-avatar :size="36">{{ msg.senderId === currentUserId ? 'Me' : 'TA' }}</el-avatar>
+          <el-avatar :size="36" :src="msg.senderId === currentUserId ? (userStore.userInfo?.avatar || '') : targetAvatar">
+            {{ msg.senderId === currentUserId ? (userStore.userInfo?.nickname?.charAt(0) || 'Me') : (targetName?.charAt(0) || 'TA') }}
+          </el-avatar>
           <div :class="['bubble', msg.senderId === currentUserId ? 'bubble-self' : 'bubble-other']">
             {{ msg.content }}
             <div class="msg-time">{{ formatTime(msg.createTime) }}</div>
@@ -37,11 +39,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, computed } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { messageApi } from '@/api/message'
+import { userApi } from '@/api/user'
 import { useUserStore } from '@/stores/user'
+import { wsService } from '@/utils/websocket'
 import type { MessageVO } from '@/types'
 
 const route = useRoute()
@@ -54,24 +58,32 @@ const sessionId = route.params.sessionId as string
 
 const currentUserId = computed(() => userStore.userInfo?.id)
 const targetName = ref('对方')
+const targetAvatar = ref('')
 
-// 根据 sessionId 推算对方ID (保持为字符串避免精度丢失)
+// 根据 sessionId 推算对方ID
 const ids = sessionId.split('_')
 const targetUserId = ids.find(id => String(id) !== String(currentUserId.value))
+
+// WebSocket 取消订阅函数
+let unsubscribeChat: (() => void) | null = null
 
 const formatTime = (t: string) => {
   if (!t) return ''
   return new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-const fetchMessages = async () => {
-  // 响应拦截器已返回 res.data，所以 res 就是 PageResult 对象
-  const res = await messageApi.sessionMessages(sessionId, 1, 50)
-  messages.value = res.records
+const scrollToBottom = async () => {
   await nextTick()
   if (msgListRef.value) {
     msgListRef.value.scrollTop = msgListRef.value.scrollHeight
   }
+}
+
+const fetchMessages = async () => {
+  // 响应拦截器已返回 res.data，所以 res 就是 PageResult 对象
+  const res = await messageApi.sessionMessages(sessionId, 1, 50)
+  messages.value = res.records
+  await scrollToBottom()
 }
 
 const sendMessage = async () => {
@@ -80,15 +92,68 @@ const sendMessage = async () => {
   try {
     await messageApi.send({ receiverId: targetUserId, content })
     inputContent.value = ''
-    await fetchMessages()
+    // WebSocket 连接时消息由推送回调追加，无需重新拉取
+    // 仅当 WebSocket 未连接时 fallback 到全量拉取
+    if (!wsService.isConnected()) {
+      await fetchMessages()
+    }
   } catch (e) {
     ElMessage.error('发送失败')
   }
 }
 
+/** 处理 WebSocket 推送的聊天消息 */
+const handleChatMessage = (body: any) => {
+  // WebSocket 推送字段名为 messageId，映射为 MessageVO 的 id
+  const msg: MessageVO = {
+    id: body.messageId ?? body.id,
+    senderId: body.senderId,
+    receiverId: body.receiverId,
+    goodsId: body.goodsId ?? null,
+    content: body.content,
+    type: body.type ?? 'TEXT',
+    isRead: body.isRead ?? 0,
+    sessionId: body.sessionId,
+    createTime: body.createTime,
+  }
+
+  // 只处理属于当前会话的消息
+  if (msg.sessionId !== sessionId) return
+
+  // 追加到消息列表并滚动到底部
+  messages.value.push(msg)
+  scrollToBottom()
+
+  // 如果消息是对方发的，标记已读
+  if (String(msg.senderId) !== String(currentUserId.value)) {
+    messageApi.markRead(sessionId)
+  }
+}
+
 onMounted(async () => {
+  // 获取对方用户信息
+  if (targetUserId) {
+    try {
+      const user = await userApi.getUserInfoById(targetUserId)
+      targetName.value = user.nickname || '用户' + targetUserId
+      targetAvatar.value = user.avatar || ''
+    } catch { /* ignore */ }
+  }
+
   await fetchMessages()
   await messageApi.markRead(sessionId)
+  // 通知 Layout 刷新未读数
+  window.dispatchEvent(new CustomEvent('refresh-unread'))
+
+  // 注册 WebSocket 聊天消息回调
+  unsubscribeChat = wsService.onChatMessage(handleChatMessage)
+})
+
+onUnmounted(() => {
+  if (unsubscribeChat) {
+    unsubscribeChat()
+    unsubscribeChat = null
+  }
 })
 </script>
 

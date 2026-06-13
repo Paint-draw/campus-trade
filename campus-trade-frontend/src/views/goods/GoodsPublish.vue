@@ -257,7 +257,6 @@ const handleSubmit = async () => {
     if (isEdit.value) {
       // 保持ID为字符串类型，避免雪花ID精度丢失
       const goodsId = route.query.goodsId as string
-      console.log('[商品编辑] 提交修改，商品ID:', goodsId)
       await goodsApi.update(goodsId, submitData)
       ElMessage.success('修改成功')
     } else {
@@ -280,9 +279,6 @@ onMounted(async () => {
     // 保持ID为字符串类型，避免雪花ID精度丢失
     const goodsId = route.query.goodsId as string
     
-    console.log('[商品编辑] 路由参数:', route.query)
-    console.log('[商品编辑] 商品ID类型:', typeof goodsId)
-    console.log('[商品编辑] 商品ID值:', goodsId)
     
     if (!goodsId || goodsId === 'undefined' || goodsId === 'NaN' || goodsId === '') {
       ElMessage.error('商品ID无效')
@@ -294,7 +290,6 @@ onMounted(async () => {
     try {
       const goodsDetail = await goodsApi.detail(goodsId)
       
-      console.log('[商品编辑] 获取到的商品数据:', goodsDetail)
       
       if (!goodsDetail) {
         ElMessage.error('商品不存在')

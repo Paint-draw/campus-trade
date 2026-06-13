@@ -23,20 +23,18 @@ public class GoodsStockServiceImpl implements GoodsStockService {
     private final StringRedisTemplate stringRedisTemplate;
     private final GoodsMapper goodsMapper;
 
-    private DefaultRedisScript<Long> deductStockScript;
-    private DefaultRedisScript<Long> rollbackStockScript;
+    private DefaultRedisScript<String> deductStockScript;
+    private DefaultRedisScript<String> rollbackStockScript;
 
     @PostConstruct
     public void init() {
-        // 加载扣减库存Lua脚本
         deductStockScript = new DefaultRedisScript<>();
         deductStockScript.setScriptSource(new ResourceScriptSource(new ClassPathResource("lua/deduct_stock.lua")));
-        deductStockScript.setResultType(Long.class);
+        deductStockScript.setResultType(String.class);
 
-        // 加载回滚库存Lua脚本
         rollbackStockScript = new DefaultRedisScript<>();
         rollbackStockScript.setScriptSource(new ResourceScriptSource(new ClassPathResource("lua/rollback_stock.lua")));
-        rollbackStockScript.setResultType(Long.class);
+        rollbackStockScript.setResultType(String.class);
     }
 
     @Override
@@ -52,47 +50,26 @@ public class GoodsStockServiceImpl implements GoodsStockService {
         String orderKey = CommonConstants.STOCK_LOCK_KEY_PREFIX + orderId;
 
         try {
-            Long result = stringRedisTemplate.execute(
-                    deductStockScript,
-                    Arrays.asList(stockKey, orderKey),
-                    String.valueOf(quantity),
-                    String.valueOf(orderId),
-                    String.valueOf(userId)
-            );
+            Long result = toLong(stringRedisTemplate.execute(
+                    deductStockScript, Arrays.asList(stockKey, orderKey),
+                    String.valueOf(quantity), String.valueOf(orderId), String.valueOf(userId)));
 
-            if (result == null) {
-                log.warn("库存Key不存在，尝试从DB初始化: goodsId={}", goodsId);
+            if (result == null || result == -3L) {
                 Goods goods = goodsMapper.selectById(goodsId);
-                if (goods != null) {
+                if (goods != null && goods.getStock() != null) {
                     initStock(goodsId, goods.getStock());
-                    result = stringRedisTemplate.execute(
-                            deductStockScript,
-                            Arrays.asList(stockKey, orderKey),
-                            String.valueOf(quantity),
-                            String.valueOf(orderId),
-                            String.valueOf(userId)
-                    );
+                    stringRedisTemplate.delete(orderKey);
+                    result = toLong(stringRedisTemplate.execute(
+                            deductStockScript, Arrays.asList(stockKey, orderKey),
+                            String.valueOf(quantity), String.valueOf(orderId), String.valueOf(userId)));
                 }
             }
 
-            if (result == null) {
-                log.error("库存初始化失败: goodsId={}", goodsId);
-                throw new RuntimeException("库存数据异常");
-            }
-
-            if (result == -1) {
-                log.warn("库存不足: goodsId={}, quantity={}", goodsId, quantity);
-                return -1L;
-            } else if (result == -2) {
-                log.warn("重复扣减库存: goodsId={}, orderId={}", goodsId, orderId);
-                return -2L;
-            }
-
-            log.info("扣减库存成功: goodsId={}, orderId={}, 剩余库存={}", goodsId, orderId, result);
+            if (result == null) { log.error("库存初始化失败: goodsId={}", goodsId); return 0L; }
             return result;
         } catch (Exception e) {
             log.error("扣减库存异常: goodsId={}, orderId={}", goodsId, orderId, e);
-            throw new RuntimeException("扣减库存失败", e);
+            return 0L;
         }
     }
 
@@ -102,29 +79,19 @@ public class GoodsStockServiceImpl implements GoodsStockService {
         String orderKey = CommonConstants.STOCK_LOCK_KEY_PREFIX + orderId;
 
         try {
-            Long result = stringRedisTemplate.execute(
-                    rollbackStockScript,
-                    Arrays.asList(stockKey, orderKey),
-                    String.valueOf(quantity),
-                    String.valueOf(orderId)
-            );
-
-            if (result == null) {
-                log.warn("回滚库存：Key不存在，跳过: goodsId={}, orderId={}", goodsId, orderId);
-                return 0L;
-            }
-
-            if (result == -1) {
-                log.warn("没有扣减记录，无需回滚: goodsId={}, orderId={}", goodsId, orderId);
-                return -1L;
-            }
-
-            log.info("回滚库存成功: goodsId={}, orderId={}, 恢复后库存={}", goodsId, orderId, result);
-            return result;
+            Long result = toLong(stringRedisTemplate.execute(
+                    rollbackStockScript, Arrays.asList(stockKey, orderKey),
+                    String.valueOf(quantity), String.valueOf(orderId)));
+            return result != null ? result : 0L;
         } catch (Exception e) {
             log.error("回滚库存异常: goodsId={}, orderId={}", goodsId, orderId, e);
-            throw new RuntimeException("回滚库存失败", e);
+            return 0L;
         }
+    }
+
+    private Long toLong(String s) {
+        if (s == null || s.isEmpty()) return null;
+        try { return Long.parseLong(s.trim()); } catch (NumberFormatException e) { return null; }
     }
 
     @Override
@@ -133,7 +100,7 @@ public class GoodsStockServiceImpl implements GoodsStockService {
             String key = CommonConstants.STOCK_KEY_PREFIX + goodsId;
             String stock = stringRedisTemplate.opsForValue().get(key);
             if (stock == null) {
-                // 如果Redis中没有，从数据库加载
+                // Redis缺失时从MySQL加载并写回（同步扣减后MySQL已是最新值，安全）
                 Goods goods = goodsMapper.selectById(goodsId);
                 if (goods != null) {
                     initStock(goodsId, goods.getStock());
@@ -146,7 +113,6 @@ public class GoodsStockServiceImpl implements GoodsStockService {
             // Redis 连接失败时，降级到数据库
             log.warn("⚠️ Redis连接失败，降级到数据库获取库存: goodsId={}, 错误: {}", 
                     goodsId, e.getMessage());
-            log.debug("Redis连接详细错误", e);
             Goods goods = goodsMapper.selectById(goodsId);
             if (goods != null) {
                 return goods.getStock();

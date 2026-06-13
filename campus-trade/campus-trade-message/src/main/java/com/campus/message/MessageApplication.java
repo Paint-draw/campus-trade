@@ -8,7 +8,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 
 @SpringBootApplication(scanBasePackages = {"com.campus.message", "com.campus.common"})
 @EnableDiscoveryClient
-@EnableFeignClients
+@EnableFeignClients(basePackages = "com.campus.message.feign")
 @MapperScan("com.campus.message.mapper")
 public class MessageApplication {
     public static void main(String[] args) {

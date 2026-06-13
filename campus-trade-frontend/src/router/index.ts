@@ -42,6 +42,30 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
         {
+          path: 'notifications',
+          name: 'Notifications',
+          component: () => import('@/views/message/NotificationList.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'following',
+          name: 'Following',
+          component: () => import('@/views/user/FollowList.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'followers',
+          name: 'Followers',
+          component: () => import('@/views/user/FollowList.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'notify-settings',
+          name: 'NotifySettings',
+          component: () => import('@/views/user/NotifySettings.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
           path: 'profile',
           name: 'Profile',
           component: () => import('@/views/user/Profile.vue'),
@@ -65,7 +89,6 @@ const router = createRouter({
       path: '/login',
       name: 'Login',
       component: () => import('@/views/user/Login.vue'),
-      // 已登录时访问 /login，直接跳转到首页
       beforeEnter: () => {
         const userStore = useUserStore()
         if (userStore.isLogin) return { path: '/home' }
@@ -87,8 +110,6 @@ const router = createRouter({
 // 全局路由守卫
 router.beforeEach((to) => {
   const userStore = useUserStore()
-
-  // 需要登录的页面，未登录则跳转到登录页，并记录来源路径
   if (to.meta.requiresAuth && !userStore.isLogin) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }

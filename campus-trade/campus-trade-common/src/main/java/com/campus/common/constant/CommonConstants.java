@@ -48,6 +48,34 @@ public class CommonConstants {
     /** Redis Key前缀 */
     public static final String STOCK_KEY_PREFIX = "goods:stock:";
     public static final String STOCK_LOCK_KEY_PREFIX = "goods:stock:lock:";
+    /** 收藏数缓存 */
+    public static final String FAVORITE_COUNT_KEY = "goods:favorite:count:";
+    /** 浏览数缓存 */
+    public static final String VIEW_COUNT_KEY = "goods:view:count:";
+    /** 售出数缓存 */
+    public static final String SOLD_COUNT_KEY = "goods:sold:count:";
+    /** 评论点赞数缓存 */
+    public static final String COMMENT_LIKE_COUNT_KEY = "comment:like:count:";
+    /** 用户关注列表缓存 */
+    public static final String USER_FOLLOWING_KEY = "user:following:";
+    /** 用户粉丝列表缓存 */
+    public static final String USER_FOLLOWER_KEY = "user:follower:";
+    /** 用户关注数缓存 */
+    public static final String USER_FOLLOW_COUNT_KEY = "user:follow:count:";
+    /** 用户收藏列表缓存 */
+    public static final String USER_FAVORITE_KEY = "user:favorite:";
+    /** 通知偏好缓存 */
+    public static final String NOTIFY_SETTING_KEY = "user:notify:setting:";
+    /** WebSocket在线用户 */
+    public static final String WS_ONLINE_USERS = "ws:online:users";
+    /** 统计同步队列 */
+    public static final String STATS_SYNC_QUEUE = "campus.stats.sync.queue";
+    public static final String STATS_SYNC_KEY = "stats.sync";
+    /** 通知队列 */
+    public static final String NOTIFICATION_QUEUE = "campus.notification.queue";
+    public static final String NOTIFICATION_KEY = "notification.send";
+    /** 通知Exchange */
+    public static final String NOTIFICATION_EXCHANGE = "campus.notification.exchange";
 
     private CommonConstants() {}
 }

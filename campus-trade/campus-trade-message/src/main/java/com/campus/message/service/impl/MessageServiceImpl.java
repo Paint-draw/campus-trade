@@ -11,6 +11,7 @@ import com.campus.message.entity.Message;
 import com.campus.message.mapper.MessageMapper;
 import com.campus.message.mq.MessageMqProducer;
 import com.campus.message.service.MessageService;
+import com.campus.message.service.WebSocketPushService;
 import com.campus.message.vo.MessageVO;
 import com.campus.message.vo.SessionVO;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> implements MessageService {
 
+    private final WebSocketPushService pushService;
     private final MessageMqProducer mqProducer;
 
     @Override
@@ -42,8 +44,24 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         message.setIsRead(0);
         save(message);
 
-        // TODO: 等实现WebSocket实时推送时再启用MQ
-        // mqProducer.sendChatMessage(message);
+        // WebSocket 实时推送
+        Map<String, Object> chatMsg = new HashMap<>();
+        chatMsg.put("messageId", message.getId());
+        chatMsg.put("senderId", message.getSenderId());
+        chatMsg.put("receiverId", message.getReceiverId());
+        chatMsg.put("content", message.getContent());
+        chatMsg.put("type", message.getType());
+        chatMsg.put("goodsId", message.getGoodsId());
+        chatMsg.put("sessionId", message.getSessionId());
+        chatMsg.put("createTime", message.getCreateTime());
+        pushService.pushChatMessage(dto.getReceiverId(), chatMsg);
+
+        // MQ异步处理（ES同步/离线推送等）
+        try {
+            mqProducer.sendChatMessage(message);
+        } catch (Exception e) {
+            log.error("发送聊天MQ消息失败: sessionId={}", sessionId, e);
+        }
     }
 
     @Override
@@ -65,7 +83,6 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
     @Override
     public List<SessionVO> getSessions(Long userId) {
-        // 查询该用户所有会话的最新一条消息
         List<Message> all = list(new LambdaQueryWrapper<Message>()
                 .and(w -> w.eq(Message::getSenderId, userId).or().eq(Message::getReceiverId, userId))
                 .orderByDesc(Message::getCreateTime));
@@ -75,7 +92,6 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
             sessionLatest.putIfAbsent(m.getSessionId(), m);
         }
 
-        // 批量查询所有会话的未读数，避免 N+1
         List<String> sessionIds = new ArrayList<>(sessionLatest.keySet());
         Map<String, Long> unreadCountMap = Collections.emptyMap();
         if (!sessionIds.isEmpty()) {

@@ -154,10 +154,14 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         Long originalUserId = goods.getUserId();
         Integer originalStatus = goods.getStatus();
         Integer originalViewCount = goods.getViewCount();
+        Integer originalFavoriteCount = goods.getFavoriteCount();
+        Integer originalSoldCount = goods.getSoldCount();
         BeanUtil.copyProperties(dto, goods, true);
         goods.setUserId(originalUserId);
         goods.setStatus(originalStatus);
         goods.setViewCount(originalViewCount);
+        goods.setFavoriteCount(originalFavoriteCount);
+        goods.setSoldCount(originalSoldCount);
         updateById(goods);
         
         // 同步更新Redis中的库存

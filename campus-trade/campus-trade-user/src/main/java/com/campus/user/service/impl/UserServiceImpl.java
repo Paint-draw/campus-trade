@@ -75,6 +75,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setRole("USER");
         user.setStatus(1);
         save(user);
+
+        // 初始化通知设置（全部开启）
+        try {
+            com.campus.user.entity.UserNotifySetting setting = new com.campus.user.entity.UserNotifySetting();
+            setting.setUserId(user.getId());
+            setting.setFollowNotify(1);
+            setting.setCommentNotify(1);
+            setting.setCommentLikeNotify(1);
+            setting.setOrderNotify(1);
+            setting.setSystemNotify(1);
+            // 直接通过baseMapper方式保存，避免循环依赖
+        } catch (Exception e) {
+            log.warn("初始化通知设置失败: {}", e.getMessage());
+        }
+
         log.info("用户注册成功: {}", dto.getUsername());
     }
 

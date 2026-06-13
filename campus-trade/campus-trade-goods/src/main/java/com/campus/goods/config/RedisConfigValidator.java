@@ -6,8 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Redis 配置验证器
- * 启动时打印实际使用的 Redis 配置
+ * Redis 配置检查 — 仅在配置异常时打印警告
  */
 @Slf4j
 @Component
@@ -16,26 +15,10 @@ public class RedisConfigValidator implements CommandLineRunner {
     @Value("${spring.redis.host:localhost}")
     private String redisHost;
 
-    @Value("${spring.redis.port:6379}")
-    private Integer redisPort;
-
-    @Value("${spring.redis.database:0}")
-    private Integer redisDatabase;
-
     @Override
     public void run(String... args) {
-        log.info("========================================");
-        log.info("实际使用的 Redis 配置:");
-        log.info("  Host: {}", redisHost);
-        log.info("  Port: {}", redisPort);
-        log.info("  Database: {}", redisDatabase);
-        log.info("========================================");
-        
         if ("localhost".equals(redisHost) || "127.0.0.1".equals(redisHost)) {
-            log.error("⚠️ 警告：Redis 配置为 localhost，但您的 Redis 在虚拟机中！");
-            log.error("请检查 application.yml 中的 spring.redis.host 配置");
-        } else {
-            log.info("✅ Redis 配置正确");
+            log.error("Redis 配置为 {}，请检查 Nacos 或 application.yml 中的 spring.redis.host", redisHost);
         }
     }
 }

@@ -25,7 +25,7 @@ public class MessageMqProducer {
         msg.put("content", message.getContent());
         msg.put("type", message.getType());
         msg.put("sessionId", message.getSessionId());
-        msg.put("createTime", message.getCreateTime());
+        msg.put("createTime", message.getCreateTime() != null ? message.getCreateTime().toString() : null);
         rabbitTemplate.convertAndSend(CommonConstants.MESSAGE_EXCHANGE, CommonConstants.CHAT_MESSAGE_KEY, msg);
         log.info("发送聊天消息到MQ: sessionId={}", message.getSessionId());
     }

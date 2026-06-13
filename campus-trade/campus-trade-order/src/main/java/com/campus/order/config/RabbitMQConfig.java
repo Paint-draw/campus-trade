@@ -76,7 +76,6 @@ public class RabbitMQConfig {
         // 配置消息发送确认回调
         template.setConfirmCallback((correlationData, ack, cause) -> {
             if (ack) {
-                log.debug("[RabbitMQ] 消息发送成功到Broker: {}", correlationData);
             } else {
                 log.error("[RabbitMQ] 消息发送失败到Broker: {}, 原因: {}", correlationData, cause);
             }

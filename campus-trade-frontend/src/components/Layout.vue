@@ -28,6 +28,11 @@
                 <ChatLineRound />
               </el-icon>
             </el-badge>
+            <el-badge :value="notifyUnread || undefined" class="nav-icon">
+              <el-icon size="22" class="cursor-pointer" @click="router.push('/notifications')">
+                <Bell />
+              </el-icon>
+            </el-badge>
             <el-dropdown @command="handleCommand">
               <el-avatar :src="userStore.userInfo?.avatar" :size="36" class="cursor-pointer">
                 {{ userStore.userInfo?.nickname?.charAt(0) }}
@@ -35,6 +40,8 @@
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+                  <el-dropdown-item command="favorites">我的收藏</el-dropdown-item>
+                  <el-dropdown-item command="notify-settings">通知设置</el-dropdown-item>
                   <el-dropdown-item command="my-goods">我发布的</el-dropdown-item>
                   <el-dropdown-item command="order">我的订单</el-dropdown-item>
                   <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
@@ -58,15 +65,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { messageApi } from '@/api/message'
+import { Bell, ChatLineRound, ShoppingCart, Search, Plus } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const userStore = useUserStore()
 const keyword = ref('')
 const unreadCount = ref(0)
+const notifyUnread = ref(0)
+
+let pollingTimer: ReturnType<typeof setInterval> | null = null
+
+const fetchUnreadCounts = async () => {
+  if (!userStore.isLogin) return
+  try {
+    const [msgRes, notifyRes] = await Promise.all([
+      messageApi.unreadCount(),
+      messageApi.unreadNotificationCount()
+    ])
+    unreadCount.value = msgRes
+    notifyUnread.value = notifyRes
+  } catch {}
+}
 
 const handleSearch = () => {
   router.push({ path: '/home', query: { keyword: keyword.value } })
@@ -76,17 +99,40 @@ const handleCommand = (cmd: string) => {
   if (cmd === 'logout') {
     userStore.logout()
     router.push('/login')
+  } else if (cmd === 'favorites') {
+    router.push('/profile')
+  } else if (cmd === 'notify-settings') {
+    router.push('/notify-settings')
   } else {
     router.push('/' + cmd)
   }
 }
 
-onMounted(async () => {
+// 暴露刷新未读数的方法，供 ChatWindow 等子页面调用
+const refreshUnread = () => { fetchUnreadCounts() }
+defineExpose({ refreshUnread })
+
+onMounted(() => {
   if (userStore.isLogin) {
-    try {
-      const res = await messageApi.unreadCount()
-      unreadCount.value = res.data
-    } catch {}
+    fetchUnreadCounts()
+    pollingTimer = setInterval(fetchUnreadCounts, 10000)
+    // 监听来自子页面的未读数刷新事件
+    window.addEventListener('refresh-unread', fetchUnreadCounts)
+  }
+})
+
+onUnmounted(() => {
+  if (pollingTimer) {
+    clearInterval(pollingTimer)
+    pollingTimer = null
+  }
+  window.removeEventListener('refresh-unread', fetchUnreadCounts)
+})
+
+onUnmounted(() => {
+  if (pollingTimer) {
+    clearInterval(pollingTimer)
+    pollingTimer = null
   }
 })
 </script>

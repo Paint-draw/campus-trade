@@ -41,7 +41,27 @@ public enum ResultCode {
     FILE_SIZE_EXCEEDED(1303, "文件大小超出限制"),
 
     // 消息相关 1400~1499
-    MESSAGE_SEND_FAIL(1401, "消息发送失败");
+    MESSAGE_SEND_FAIL(1401, "消息发送失败"),
+
+    // 关注相关 1500~1599
+    FOLLOW_SELF(1501, "不能关注自己"),
+    FOLLOW_ALREADY(1502, "已关注该用户"),
+    FOLLOW_NOT_EXIST(1503, "未关注该用户"),
+
+    // 评论相关 1600~1699
+    COMMENT_NOT_FOUND(1601, "评论不存在"),
+    COMMENT_ALREADY_LIKED(1602, "已点赞该评论"),
+    COMMENT_NOT_LIKED(1603, "未点赞该评论"),
+
+    // 收藏相关 1700~1799
+    FAVORITE_ALREADY(1701, "已收藏该商品"),
+    FAVORITE_NOT_EXIST(1702, "未收藏该商品"),
+
+    // 通知相关 1800~1899
+    NOTIFICATION_NOT_FOUND(1801, "通知不存在"),
+
+    // WebSocket相关 1900~1999
+    WS_SEND_FAIL(1901, "消息推送失败");
 
     private final Integer code;
     private final String message;

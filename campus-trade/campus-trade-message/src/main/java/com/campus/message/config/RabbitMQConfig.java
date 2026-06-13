@@ -36,11 +36,23 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(CommonConstants.ORDER_CREATE_QUEUE).build();
     }
 
-    // TODO: 聊天消息队列 - 暂时未使用，等实现WebSocket聊天功能时再启用
-    // @Bean
-    // public Queue chatMessageQueue() {
-    //     return QueueBuilder.durable(CommonConstants.CHAT_MESSAGE_QUEUE).build();
-    // }
+    @Bean
+    public Queue chatMessageQueue() {
+        return QueueBuilder.durable(CommonConstants.CHAT_MESSAGE_QUEUE).build();
+    }
+
+    @Bean
+    public Queue notificationQueue() {
+        return QueueBuilder.durable(CommonConstants.NOTIFICATION_QUEUE)
+                .withArgument("x-dead-letter-exchange", CommonConstants.NOTIFICATION_EXCHANGE + ".dlx")
+                .withArgument("x-dead-letter-routing-key", CommonConstants.NOTIFICATION_KEY + ".dlx")
+                .build();
+    }
+
+    @Bean
+    public TopicExchange notificationExchange() {
+        return ExchangeBuilder.topicExchange(CommonConstants.NOTIFICATION_EXCHANGE).durable(true).build();
+    }
 
     @Bean
     public Binding orderPayBinding() {
@@ -57,11 +69,15 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(orderCreateQueue()).to(orderExchange()).with(CommonConstants.ORDER_CREATE_KEY);
     }
 
-    // TODO: 聊天消息队列绑定 - 暂时未使用
-    // @Bean
-    // public Binding chatMessageBinding() {
-    //     return BindingBuilder.bind(chatMessageQueue()).to(messageExchange()).with(CommonConstants.CHAT_MESSAGE_KEY);
-    // }
+    @Bean
+    public Binding chatMessageBinding() {
+        return BindingBuilder.bind(chatMessageQueue()).to(messageExchange()).with(CommonConstants.CHAT_MESSAGE_KEY);
+    }
+
+    @Bean
+    public Binding notificationBinding() {
+        return BindingBuilder.bind(notificationQueue()).to(notificationExchange()).with(CommonConstants.NOTIFICATION_KEY);
+    }
 
     @Bean
     public Jackson2JsonMessageConverter messageConverter() {

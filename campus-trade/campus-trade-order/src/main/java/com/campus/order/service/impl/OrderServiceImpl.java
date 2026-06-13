@@ -37,6 +37,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     private final GoodsFeignClient goodsFeignClient;
     private final OrderMessageProducer messageProducer;
+    private final com.campus.order.service.SeckillService seckillService;
 
     private static final String[] STATUS_DESC = {
             "待确认", "待付款", "待收货", "已完成", "已取消"
@@ -65,6 +66,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         Long sellerId = Long.valueOf(goods.get("userId").toString());
         if (buyerId.equals(sellerId)) {
             throw new BusinessException("不能购买自己发布的商品");
+        }
+
+        // 防止同一用户重复下单同一商品
+        long existCount = count(new LambdaQueryWrapper<Order>()
+                .eq(Order::getBuyerId, buyerId)
+                .eq(Order::getGoodsId, dto.getGoodsId())
+                .in(Order::getStatus, 0, 1)); // 待确认或待付款
+        if (existCount > 0) {
+            throw new BusinessException("您已对该商品下单，请先处理已有订单");
         }
 
         Order order = new Order();
@@ -160,7 +170,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         order.setStatus(4);
         updateById(order);
-        
+
+        // 释放秒杀预扣，允许用户再次购买
+        try { seckillService.releaseSeckill(userId, order.getGoodsId()); } catch (Exception e) { log.error("释放秒杀锁失败", e); }
+
         // 回滚库存（通过MQ异步处理）
         try {
             Map<String, Object> rollbackMessage = new java.util.HashMap<>();
@@ -210,6 +223,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         order.setStatus(3);
         updateById(order);
+        // 订单完成，释放秒杀锁，允许用户再次购买
+        try { seckillService.releaseSeckill(buyerId, order.getGoodsId()); } catch (Exception e) { log.error("释放秒杀锁失败", e); }
         log.info("买家确认收货，订单完成: {}", order.getOrderNo());
     }
 

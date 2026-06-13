@@ -52,13 +52,16 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         // 去掉 /api 前缀后匹配白名单（/api/user/register -> /user/register）
         String cleanPath = path.replaceFirst("^/api", "");
 
+        // WebSocket 端点放行（SockJS 握手不传 Token）
+        if (cleanPath.startsWith("/message/ws")) {
+            return chain.filter(exchange);
+        }
+
         // 白名单放行
         List<String> whiteList = whiteListConfig.getWhiteList();
-        log.debug("[网关鉴权] 请求路径={}, 清洗后={}, 白名单={}", path, cleanPath, whiteList);
         if (whiteList != null) {
             for (String pattern : whiteList) {
                 if (pathMatcher.match(pattern, cleanPath)) {
-                    log.info("[网关鉴权] 白名单放行: {} 匹配 {}", cleanPath, pattern);
                     return chain.filter(exchange);
                 }
             }

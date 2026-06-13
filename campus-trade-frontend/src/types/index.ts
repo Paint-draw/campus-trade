@@ -148,3 +148,59 @@ export interface SessionVO {
   lastTime: string
   unreadCount: number
 }
+
+// 关注相关
+export interface FollowVO {
+  userId: string | number
+  nickname: string
+  avatar: string
+  school: string
+  followTime: string
+}
+
+// 评论相关
+export interface CommentVO {
+  id: string | number
+  goodsId: string | number
+  userId: string | number
+  nickname: string
+  avatar: string
+  content: string
+  likeCount: number
+  replyCount: number
+  isLiked: boolean
+  replyToUserId: string | number
+  replyToNickname: string
+  createTime: string
+  replies: CommentVO[]
+}
+
+export interface CommentPublishDTO {
+  goodsId: string | number
+  content: string
+  parentId?: string | number
+  replyToUserId?: string | number
+}
+
+// 通知相关
+export interface NotificationVO {
+  id: string | number
+  userId: string | number
+  type: 'FOLLOW' | 'COMMENT' | 'COMMENT_LIKE' | 'COMMENT_REPLY' | 'ORDER' | 'SYSTEM'
+  title: string
+  content: string
+  relatedId: string | number
+  isRead: number
+  createTime: string
+}
+
+// 通知设置
+export interface NotifySettingVO {
+  id: string | number
+  userId: string | number
+  followNotify: number
+  commentNotify: number
+  commentLikeNotify: number
+  orderNotify: number
+  systemNotify: number
+}

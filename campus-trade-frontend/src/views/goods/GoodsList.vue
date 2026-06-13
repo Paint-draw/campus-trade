@@ -114,6 +114,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { Picture, View } from '@element-plus/icons-vue'
 import { goodsApi } from '@/api/goods'
 import type { GoodsVO, CategoryVO } from '@/types'
 

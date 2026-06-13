@@ -9,9 +9,11 @@
         class="session-item"
         @click="router.push(`/message/${session.sessionId}`)"
       >
-        <el-avatar :size="48">{{ session.targetNickname?.charAt(0) }}</el-avatar>
+        <el-avatar :size="48" :src="session.targetAvatar || undefined">
+          {{ (session.targetNickname || String(session.targetUserId)).charAt(0) }}
+        </el-avatar>
         <div class="session-info">
-          <div class="session-name">{{ session.targetNickname || '用户' + session.targetUserId }}</div>
+          <div class="session-name">{{ session.targetNickname || ('用户' + String(session.targetUserId).slice(-6)) }}</div>
           <div class="session-last">{{ session.lastMessage }}</div>
         </div>
         <div class="session-right">
@@ -27,6 +29,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { messageApi } from '@/api/message'
+import { userApi } from '@/api/user'
 import type { SessionVO } from '@/types'
 
 const router = useRouter()
@@ -38,12 +41,40 @@ const formatTime = (t: string) => {
   return new Date(t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
+const loadUserInfo = async (sessionList: SessionVO[]) => {
+  // 去重后并行获取用户信息（跳过系统用户 0）
+  const uniqueIds = [...new Set(sessionList.map(s => s.targetUserId).filter(id => Number(id) !== 0))]
+  const userMap: Record<string, { nickname: string; avatar: string }> = {
+    '0': { nickname: '系统消息', avatar: '' }
+  }
+
+  await Promise.all(uniqueIds.map(async uid => {
+    try {
+      const user = await userApi.getUserInfoById(uid)
+      userMap[String(uid)] = { nickname: user.nickname || '', avatar: user.avatar || '' }
+    } catch { /* ignore */ }
+  }))
+
+  // 回填到 session 对象
+  for (const s of sessionList) {
+    const info = userMap[String(s.targetUserId)]
+    if (info) {
+      s.targetNickname = info.nickname
+      s.targetAvatar = info.avatar
+    }
+  }
+}
+
 onMounted(async () => {
   loading.value = true
   try {
-    // 响应拦截器已返回 res.data，所以 res 就是 SessionVO 数组
     const res = await messageApi.sessions()
-    sessions.value = res
+    sessions.value = res || []
+    // 拉取用户信息填充昵称和头像
+    if (sessions.value.length > 0) {
+      await loadUserInfo(sessions.value)
+    }
+  } catch (e: any) {
   } finally {
     loading.value = false
   }
