@@ -49,7 +49,7 @@
               {{ isFavorite ? '❤️' : '🤍' }}
             </button>
             <button class="btn-icon" @click="handleContact">💬</button>
-            <button class="btn-icon" @click="copyShareLink">📤</button>
+            <button class="btn-icon" @click="openReport">🚩</button>
           </div>
           <div class="info-actions" v-else-if="isOwner && goods.status === 1">
             <button class="btn-buy" @click="handleEdit">✏️ 编辑商品</button>
@@ -152,6 +152,7 @@
               <div class="comment-acts">
                 <span @click="handleToggleCommentLike(c)" :class="{ liked: c.isLiked }">👍 {{ c.likeCount || 0 }}</span>
                 <span @click="toggleReplyExpand(c)">💬 回复<span v-if="c.replyCount">({{ c.replyCount }})</span></span>
+                <span @click.stop="openCommentReport(c)">🚩 举报</span>
               </div>
 
               <!-- 子回复 -->
@@ -205,6 +206,24 @@
         </div>
       </div>
     </template>
+
+    <!-- 举报弹窗 -->
+    <el-dialog v-model="reportVisible" :title="reportTitle" width="440px">
+      <el-form label-position="top">
+        <el-form-item label="举报原因">
+          <el-radio-group v-model="reportForm.reasonType">
+            <el-radio v-for="r in reportReasons" :key="r.id" :label="r.id" style="display:block;margin-bottom:10px">{{ r.content }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="补充说明（选填）">
+          <el-input v-model="reportForm.reasonDesc" type="textarea" :rows="2" placeholder="请详细描述举报原因..." maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="reportVisible = false">取消</el-button>
+        <el-button type="primary" :loading="reportSubmitting" @click="submitReport">提交举报</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -216,6 +235,7 @@ import { goodsApi } from '@/api/goods'
 import { orderApi } from '@/api/order'
 import { messageApi } from '@/api/message'
 import { userApi } from '@/api/user'
+import { reportApi } from '@/api/admin'
 import { useUserStore } from '@/stores/user'
 import type { GoodsVO, CommentVO } from '@/types'
 
@@ -401,6 +421,47 @@ const handleContact = async () => {
 const copyShareLink = () => {
   navigator.clipboard?.writeText(window.location.href).then(() => ElMessage.success('链接已复制'))
     .catch(() => ElMessage.info('复制失败，请手动复制网址'))
+}
+
+// 举报（商品+评论共用）
+const reportVisible = ref(false); const reportSubmitting = ref(false)
+const reportReasons = ref<any[]>([])
+const reportForm = reactive({ reasonType: undefined as number | undefined, reasonDesc: '' })
+const reportTargetType = ref(1)  // 1=商品 2=评论
+const reportTargetId = ref(0)
+const reportTargetSnapshot = ref('')
+
+const reportTitle = computed(() => reportTargetType.value === 1 ? '举报商品' : '举报评论')
+
+const openReport = async () => {
+  if (!userStore.isLogin) { router.push('/login'); return }
+  reportTargetType.value = 1; reportTargetId.value = goods.value!.id as number
+  reportTargetSnapshot.value = goods.value!.title || ''
+  try { reportReasons.value = await reportApi.getReasons(1) } catch { reportReasons.value = [] }
+  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportVisible.value = true
+}
+
+const openCommentReport = async (comment: CommentVO) => {
+  if (!userStore.isLogin) { router.push('/login'); return }
+  reportTargetType.value = 2; reportTargetId.value = comment.id as number
+  reportTargetSnapshot.value = (comment.content || '').slice(0, 100)
+  try { reportReasons.value = await reportApi.getReasons(2) } catch { reportReasons.value = [] }
+  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportVisible.value = true
+}
+
+const submitReport = async () => {
+  if (!reportForm.reasonType) { ElMessage.warning('请选择举报原因'); return }
+  reportSubmitting.value = true
+  try {
+    await reportApi.submit({
+      targetType: reportTargetType.value,
+      targetId: reportTargetId.value,
+      targetSnapshot: reportTargetSnapshot.value,
+      reasonType: reportForm.reasonType,
+      reasonDesc: reportForm.reasonDesc || undefined,
+    })
+    ElMessage.success('举报已提交'); reportVisible.value = false
+  } catch { /* ignore */ } finally { reportSubmitting.value = false }
 }
 
 const handleEdit = () => router.push(`/publish?goodsId=${goods.value!.id}`)

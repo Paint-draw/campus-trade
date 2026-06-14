@@ -82,6 +82,13 @@ public class GoodsController {
         return Result.success();
     }
 
+    @ApiOperation("管理员强制下架（内部调用）")
+    @PutMapping("/{goodsId}/admin-off")
+    public Result<Void> adminOffShelf(@PathVariable Long goodsId) {
+        goodsService.adminOffShelf(goodsId);
+        return Result.success();
+    }
+
     @ApiOperation("上架商品")
     @PutMapping("/{goodsId}/on")
     public Result<Void> onShelf(
@@ -141,5 +148,11 @@ public class GoodsController {
     public Result<List<Map<String, Object>>> getAllGoods(
             @RequestParam(name = "status", defaultValue = "1") Integer status) {
         return Result.success(goodsService.getAllGoodsForES(status));
+    }
+
+    @ApiOperation("商品总数（内部调用）")
+    @GetMapping("/count")
+    public Result<Long> count() {
+        return Result.success(goodsService.count());
     }
 }

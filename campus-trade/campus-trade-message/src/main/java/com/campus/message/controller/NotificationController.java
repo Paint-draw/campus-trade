@@ -50,4 +50,11 @@ public class NotificationController {
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId) {
         return Result.success(notificationService.getUnreadCount(userId));
     }
+
+    @ApiOperation("创建通知（内部调用）")
+    @PostMapping("/internal/create")
+    public Result<Void> createNotification(@RequestBody Notification notification) {
+        notificationService.createAndPush(notification);
+        return Result.success();
+    }
 }

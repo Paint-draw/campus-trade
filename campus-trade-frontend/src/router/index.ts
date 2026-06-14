@@ -83,6 +83,31 @@ const router = createRouter({
           component: () => import('@/views/goods/MyGoods.vue'),
           meta: { requiresAuth: true },
         },
+        {
+          path: 'my-reports',
+          name: 'MyReports',
+          component: () => import('@/views/user/MyReports.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'report/:id',
+          name: 'ReportDetail',
+          component: () => import('@/views/user/ReportDetail.vue'),
+          meta: { requiresAuth: true },
+        },
+      ],
+    },
+    {
+      path: '/admin',
+      component: () => import('@/components/AdminSidebar.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+      children: [
+        { path: '', name: 'AdminDashboard', component: () => import('@/views/admin/AdminDashboard.vue') },
+        { path: 'reports', name: 'AdminReports', component: () => import('@/views/admin/AdminReports.vue') },
+        { path: 'announcements', name: 'AdminAnnouncements', component: () => import('@/views/admin/AdminAnnouncements.vue') },
+        { path: 'featured', name: 'AdminFeatured', component: () => import('@/views/admin/AdminFeatured.vue') },
+        { path: 'users', name: 'AdminUsers', component: () => import('@/views/admin/AdminUsers.vue') },
+        { path: 'goods', name: 'AdminGoods', component: () => import('@/views/admin/AdminGoods.vue') },
       ],
     },
     {
@@ -112,6 +137,9 @@ router.beforeEach((to) => {
   const userStore = useUserStore()
   if (to.meta.requiresAuth && !userStore.isLogin) {
     return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.requiresAdmin && !userStore.isAdmin) {
+    return { path: '/home' }
   }
 })
 

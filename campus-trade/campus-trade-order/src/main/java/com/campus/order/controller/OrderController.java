@@ -91,4 +91,10 @@ public class OrderController {
             @PathVariable Long orderId) {
         return Result.success(orderService.getOrderDetail(userId, orderId));
     }
+
+    @ApiOperation("订单总数（内部调用）")
+    @GetMapping("/count")
+    public Result<Long> count() {
+        return Result.success(orderService.count());
+    }
 }

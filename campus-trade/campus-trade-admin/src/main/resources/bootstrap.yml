@@ -1,0 +1,12 @@
+spring:
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.62.134:8848
+        namespace: public
+        group: DEFAULT_GROUP
+        file-extension: yaml
+        shared-configs:
+          - data-id: campus-trade-common.yaml
+            group: DEFAULT_GROUP
+            refresh: true

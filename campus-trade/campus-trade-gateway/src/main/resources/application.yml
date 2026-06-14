@@ -58,6 +58,13 @@ spring:
             - Path=/api/search/**
           filters:
             - StripPrefix=1
+        # 管理员服务
+        - id: admin-service
+          uri: lb://campus-trade-admin
+          predicates:
+            - Path=/api/admin/**,/api/report/**,/api/announcements/**
+          filters:
+            - StripPrefix=1
       globalcors:
         cors-configurations:
           '[/**]':

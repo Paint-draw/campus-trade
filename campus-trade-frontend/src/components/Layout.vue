@@ -45,7 +45,9 @@
                   <el-dropdown-item command="notify-settings">通知设置</el-dropdown-item>
                   <el-dropdown-item command="my-goods">我发布的</el-dropdown-item>
                   <el-dropdown-item command="order">我的订单</el-dropdown-item>
-                  <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+                  <el-dropdown-item command="my-reports">我的举报</el-dropdown-item>
+                  <el-dropdown-item v-if="userStore.isAdmin" command="admin" divided>⚙️ 后台管理</el-dropdown-item>
+                  <el-dropdown-item command="logout" :divided="!userStore.isAdmin">退出登录</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -149,6 +151,10 @@ const handleCommand = (cmd: string) => {
     router.push('/profile')
   } else if (cmd === 'notify-settings') {
     router.push('/notify-settings')
+  } else if (cmd === 'my-reports') {
+    router.push('/my-reports')
+  } else if (cmd === 'admin') {
+    router.push('/admin')
   } else {
     router.push('/' + cmd)
   }

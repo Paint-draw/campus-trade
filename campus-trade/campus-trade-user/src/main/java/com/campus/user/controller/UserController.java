@@ -75,4 +75,25 @@ public class UserController {
             @RequestParam("file") MultipartFile file) {
         return Result.success(userService.uploadAvatar(userId, file));
     }
+
+    @ApiOperation("用户总数（内部调用）")
+    @GetMapping("/count")
+    public Result<Long> count() {
+        return Result.success(userService.count());
+    }
+
+    @ApiOperation("用户列表（内部调用，支持关键词搜索）")
+    @GetMapping("/list-all")
+    public Result<java.util.List<UserVO>> listAll(@RequestParam(required = false) String keyword) {
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.campus.user.entity.User> wrapper =
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(w -> w.like(com.campus.user.entity.User::getUsername, keyword)
+                           .or().like(com.campus.user.entity.User::getNickname, keyword));
+        }
+        java.util.List<UserVO> list = userService.list(wrapper)
+                .stream().map(u -> userService.getUserInfo(u.getId()))
+                .collect(java.util.stream.Collectors.toList());
+        return Result.success(list);
+    }
 }

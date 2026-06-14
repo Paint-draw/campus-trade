@@ -24,6 +24,9 @@ public interface GoodsService extends IService<Goods> {
 
     void offShelf(Long userId, Long goodsId);
 
+    /** 管理员强制下架（不校验所有权） */
+    void adminOffShelf(Long goodsId);
+
     void onShelf(Long userId, Long goodsId);
 
     void markSold(Long goodsId);

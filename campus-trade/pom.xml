@@ -19,6 +19,7 @@
         <module>campus-trade-order</module>
         <module>campus-trade-message</module>
         <module>campus-trade-search</module>
+        <module>campus-trade-admin</module>
     </modules>
 
     <properties>

@@ -205,7 +205,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         
         // 发送 ES 同步消息（更新状态为下架）
         try {
-            com.campus.goods.mq.GoodsSyncMessage syncMessage = 
+            com.campus.goods.mq.GoodsSyncMessage syncMessage =
                 com.campus.goods.mq.GoodsSyncMessage.createUpdate(
                     goods.getId(),
                     goods.getUserId(),
@@ -225,6 +225,16 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         } catch (Exception e) {
             log.error("发送 ES 同步消息失败，但不影响主流程: goodsId={}", goodsId, e);
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void adminOffShelf(Long goodsId) {
+        Goods goods = getById(goodsId);
+        if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
+        goods.setStatus(0);
+        updateById(goods);
+        log.info("[管理员] 强制下架商品: goodsId={}, title={}", goodsId, goods.getTitle());
     }
 
     @Override

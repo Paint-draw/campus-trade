@@ -39,25 +39,47 @@
           <el-button :type="isFollowed ? 'default' : 'primary'" :loading="flwLoading" @click="toggleFollow" size="large">
             {{ isFollowed ? '已关注' : '+ 关注' }}
           </el-button>
+          <el-button @click="openReport" size="large">🚩 举报</el-button>
           <el-button @click="goBack" size="large">返回</el-button>
         </div>
       </div>
+
+      <!-- 举报弹窗 -->
+      <el-dialog v-model="reportVisible" title="举报用户" width="440px">
+        <el-form label-position="top">
+          <el-form-item label="举报原因">
+            <el-radio-group v-model="reportForm.reasonType">
+              <el-radio v-for="r in reportReasons" :key="r.id" :label="r.id" style="display:block;margin-bottom:10px">{{ r.content }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="补充说明（选填）">
+            <el-input v-model="reportForm.reasonDesc" type="textarea" :rows="2" maxlength="500" show-word-limit />
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="reportVisible = false">取消</el-button>
+          <el-button type="primary" :loading="reportSubmitting" @click="submitReport">提交举报</el-button>
+        </template>
+      </el-dialog>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { userApi } from '@/api/user'
+import { reportApi } from '@/api/admin'
 import { useUserStore } from '@/stores/user'
+import { userApi } from '@/api/user'
 import type { UserVO } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const loading = ref(false); const flwLoading = ref(false)
+const loading = ref(false); const flwLoading = ref(false); const reportSubmitting = ref(false)
+const reportVisible = ref(false); const reportReasons = ref<any[]>([])
+const reportForm = reactive({ reasonType: undefined as number | undefined, reasonDesc: '' })
 const user = ref<UserVO | null>(null)
 const isFollowed = ref(false)
 const followingCount = ref(0); const followerCount = ref(0)
@@ -104,6 +126,26 @@ const toggleFollow = async () => {
 }
 
 const goBack = () => router.back()
+
+const openReport = async () => {
+  if (!userStore.isLogin) { router.push('/login'); return }
+  try { reportReasons.value = await reportApi.getReasons(3) } catch { reportReasons.value = [] }
+  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportVisible.value = true
+}
+
+const submitReport = async () => {
+  if (!reportForm.reasonType) { ElMessage.warning('请选择举报原因'); return }
+  reportSubmitting.value = true
+  try {
+    await reportApi.submit({
+      targetType: 3, targetId: user.value!.id,
+      targetSnapshot: user.value!.nickname,
+      reasonType: reportForm.reasonType,
+      reasonDesc: reportForm.reasonDesc || undefined,
+    })
+    ElMessage.success('举报已提交'); reportVisible.value = false
+  } catch { /* ignore */ } finally { reportSubmitting.value = false }
+}
 
 onMounted(fetchData)
 </script>
