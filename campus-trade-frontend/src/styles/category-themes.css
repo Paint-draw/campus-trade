@@ -1,0 +1,80 @@
+/* ===== 校园交易 · 七品类主题色 ===== */
+
+/* 默认（全部）使用陶土主色 */
+:root {
+  --theme-primary: var(--color-primary);
+  --theme-primary-light: var(--color-primary-light);
+  --theme-primary-dark: var(--color-primary-dark);
+  --theme-bg-light: #F5EDE4;
+  --theme-bg-gradient: linear-gradient(135deg, #F5EDE4, #EDE1D4);
+}
+
+/* 数码电子 — 靛蓝科技 */
+[data-category="数码电子"],
+.category-digital {
+  --theme-primary: #4A6FA5;
+  --theme-primary-light: #6B8FC5;
+  --theme-primary-dark: #3A5A85;
+  --theme-bg-light: #EFF2F7;
+  --theme-bg-gradient: linear-gradient(135deg, #EFF2F7, #DEE5EF);
+}
+
+/* 教材书籍 — 书香暖棕 */
+[data-category="教材书籍"],
+.category-book {
+  --theme-primary: #8B4513;
+  --theme-primary-light: #C75B39;
+  --theme-primary-dark: #6B3410;
+  --theme-bg-light: #F5EDE4;
+  --theme-bg-gradient: linear-gradient(135deg, #F5EDE4, #EDE1D4);
+}
+
+/* 生活用品 — 清新森绿 */
+[data-category="生活用品"],
+.category-life {
+  --theme-primary: #5A8A6A;
+  --theme-primary-light: #7D9B76;
+  --theme-primary-dark: #3D6E4F;
+  --theme-bg-light: #EEF4EC;
+  --theme-bg-gradient: linear-gradient(135deg, #EEF4EC, #DCE9D8);
+}
+
+/* 交通工具 — 活力暖橙 */
+[data-category="交通工具"],
+.category-transport {
+  --theme-primary: #E8783B;
+  --theme-primary-light: #F0A070;
+  --theme-primary-dark: #C85A28;
+  --theme-bg-light: #FFF0E8;
+  --theme-bg-gradient: linear-gradient(135deg, #FFF0E8, #FDE0D0);
+}
+
+/* 服装配饰 — 优雅藕紫 */
+[data-category="服装配饰"],
+.category-clothing {
+  --theme-primary: #9B6B8A;
+  --theme-primary-light: #C0A0B5;
+  --theme-primary-dark: #7A5068;
+  --theme-bg-light: #F8F0F5;
+  --theme-bg-gradient: linear-gradient(135deg, #F8F0F5, #F0E0EA);
+}
+
+/* 运动健身 — 动感翠绿 */
+[data-category="运动健身"],
+.category-sport {
+  --theme-primary: #3D8B6E;
+  --theme-primary-light: #6BBA98;
+  --theme-primary-dark: #2A6E52;
+  --theme-bg-light: #E8F4F0;
+  --theme-bg-gradient: linear-gradient(135deg, #E8F4F0, #D0EAE2);
+}
+
+/* 其他 — 中性暖灰 */
+[data-category="其他"],
+.category-other {
+  --theme-primary: #7A7268;
+  --theme-primary-light: #A09890;
+  --theme-primary-dark: #5D554C;
+  --theme-bg-light: #F5F2EF;
+  --theme-bg-gradient: linear-gradient(135deg, #F5F2EF, #EBE5DE);
+}

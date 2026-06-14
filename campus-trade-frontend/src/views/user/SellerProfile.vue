@@ -1,59 +1,47 @@
 <template>
-  <div class="seller-profile-page" v-loading="loading">
+  <div class="seller-page" v-loading="loading">
     <template v-if="user">
-      <el-card class="profile-card">
-        <template #header>
-          <div class="card-header">
-            <el-icon><UserFilled /></el-icon>
-            <span>用户信息</span>
+      <div class="seller-card">
+        <div class="seller-top">
+          <div class="seller-avatar">
+            <img v-if="user.avatar" :src="user.avatar" />
+            <span v-else>{{ user.nickname?.charAt(0) }}</span>
           </div>
-        </template>
-        <div class="profile-content">
-          <div class="avatar-section">
-            <el-avatar :src="user.avatar" :size="120" class="user-avatar">
-              {{ user.nickname?.charAt(0) }}
-            </el-avatar>
-          </div>
-          <div class="info-section">
-            <h2 class="nickname">{{ user.nickname }}</h2>
-            <!-- 关注/粉丝统计 -->
-            <div class="flw-row">
+          <div class="seller-main">
+            <h2 class="seller-name">{{ user.nickname }}</h2>
+            <div class="seller-stats">
               <span><strong>{{ followingCount }}</strong> 关注</span>
-              <span style="margin-left:16px"><strong>{{ followerCount }}</strong> 粉丝</span>
-            </div>
-            <el-descriptions :column="1" border class="user-info">
-              <el-descriptions-item label="用户名">{{ user.username }}</el-descriptions-item>
-              <el-descriptions-item label="学校">
-                <el-icon v-if="user.school"><School /></el-icon>
-                {{ user.school || '未填写学校' }}
-              </el-descriptions-item>
-              <el-descriptions-item label="手机号">
-                <el-icon v-if="user.phone"><Phone /></el-icon>
-                {{ user.phone || '未填写手机号' }}
-              </el-descriptions-item>
-              <el-descriptions-item label="注册时间">
-                <el-icon><Clock /></el-icon>
-                {{ user.createTime }}
-              </el-descriptions-item>
-            </el-descriptions>
-            <div class="action-buttons">
-              <el-button
-                v-if="!isSelf"
-                :type="isFollowed ? 'default' : 'primary'"
-                :loading="flwLoading"
-                @click="toggleFollow"
-              >
-                <el-icon><component :is="isFollowed ? 'UserFilled' : 'Plus'" /></el-icon>
-                {{ isFollowed ? '已关注' : '关注' }}
-              </el-button>
-              <el-button @click="goBack">
-                <el-icon><Back /></el-icon>
-                返回
-              </el-button>
+              <span><strong>{{ followerCount }}</strong> 粉丝</span>
             </div>
           </div>
         </div>
-      </el-card>
+
+        <div class="seller-details">
+          <div class="detail-item">
+            <span class="detail-label">用户名</span>
+            <span class="detail-value">{{ user.username }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">学校</span>
+            <span class="detail-value">{{ user.school || '未填写' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">手机号</span>
+            <span class="detail-value">{{ user.phone || '未填写' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">注册时间</span>
+            <span class="detail-value">{{ user.createTime }}</span>
+          </div>
+        </div>
+
+        <div class="seller-actions" v-if="!isSelf">
+          <el-button :type="isFollowed ? 'default' : 'primary'" :loading="flwLoading" @click="toggleFollow" size="large">
+            {{ isFollowed ? '已关注' : '+ 关注' }}
+          </el-button>
+          <el-button @click="goBack" size="large">返回</el-button>
+        </div>
+      </div>
     </template>
   </div>
 </template>
@@ -62,7 +50,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { UserFilled, School, Phone, Clock, Back, Plus } from '@element-plus/icons-vue'
 import { userApi } from '@/api/user'
 import { useUserStore } from '@/stores/user'
 import type { UserVO } from '@/types'
@@ -70,12 +57,10 @@ import type { UserVO } from '@/types'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const loading = ref(false)
-const flwLoading = ref(false)
+const loading = ref(false); const flwLoading = ref(false)
 const user = ref<UserVO | null>(null)
 const isFollowed = ref(false)
-const followingCount = ref(0)
-const followerCount = ref(0)
+const followingCount = ref(0); const followerCount = ref(0)
 
 const isSelf = computed(() => {
   if (!userStore.userInfo || !user.value) return false
@@ -88,22 +73,12 @@ const fetchData = async () => {
   loading.value = true
   try {
     user.value = await userApi.getUserInfoById(userId)
+    const [fc, frc] = await Promise.all([
+      userApi.followingCount(userId), userApi.followerCount(userId)
+    ])
+    followingCount.value = fc; followerCount.value = frc
     if (!isSelf.value) {
-      const [followed, fc, frc] = await Promise.all([
-        userApi.isFollowing(userId),
-        userApi.followingCount(userId),
-        userApi.followerCount(userId)
-      ])
-      isFollowed.value = followed
-      followingCount.value = fc
-      followerCount.value = frc
-    } else {
-      const [fc, frc] = await Promise.all([
-        userApi.followingCount(userId),
-        userApi.followerCount(userId)
-      ])
-      followingCount.value = fc
-      followerCount.value = frc
+      try { isFollowed.value = await userApi.isFollowing(userId) } catch {}
     }
   } catch (e: any) {
     ElMessage.error(e.message || '获取用户信息失败')
@@ -116,13 +91,11 @@ const toggleFollow = async () => {
   flwLoading.value = true
   try {
     if (isFollowed.value) {
-      await userApi.unfollow(user.value.id)
-      isFollowed.value = false
+      await userApi.unfollow(user.value.id); isFollowed.value = false
       followerCount.value = Math.max(0, followerCount.value - 1)
       ElMessage.success('已取消关注')
     } else {
-      await userApi.follow(user.value.id)
-      isFollowed.value = true
+      await userApi.follow(user.value.id); isFollowed.value = true
       followerCount.value++
       ElMessage.success('关注成功')
     }
@@ -136,20 +109,31 @@ onMounted(fetchData)
 </script>
 
 <style scoped>
-.seller-profile-page { max-width: 800px; margin: 0 auto; padding: 20px; }
-.profile-card { border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
-.card-header { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; }
-.profile-content { display: flex; gap: 30px; padding: 20px 0; }
-.avatar-section { flex-shrink: 0; }
-.user-avatar { border: 3px solid #e4e7ed; }
-.info-section { flex: 1; }
-.nickname { font-size: 24px; font-weight: 600; color: #303133; margin: 0 0 8px 0; }
-.flw-row { margin-bottom: 16px; font-size: 14px; color: #606266; }
-.user-info { margin-bottom: 24px; }
-.action-buttons { display: flex; gap: 12px; }
+.seller-page { max-width: 600px; margin: 0 auto; }
+.seller-card {
+  background: var(--bg-card); border-radius: var(--radius-xl); padding: 32px;
+  border: 1px solid var(--border-color); box-shadow: var(--shadow-card);
+}
+.seller-top { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
+.seller-avatar {
+  width: 96px; height: 96px; border-radius: 50%; overflow: hidden;
+  background: var(--theme-bg-gradient); display: flex; align-items: center; justify-content: center;
+  font-size: 40px; font-weight: 700; color: var(--theme-primary); flex-shrink: 0;
+}
+.seller-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.seller-main { flex: 1; }
+.seller-name { font-family: var(--font-display); font-size: 24px; color: var(--text-primary); font-weight: 700; margin-bottom: 8px; }
+.seller-stats { display: flex; gap: 20px; font-size: 14px; color: var(--text-secondary); }
+.seller-stats strong { color: var(--text-primary); }
+
+.seller-details { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; padding: 20px; background: var(--bg-page); border-radius: var(--radius-lg); }
+.detail-item { display: flex; gap: 12px; align-items: baseline; }
+.detail-label { font-size: 13px; color: var(--text-tertiary); width: 70px; flex-shrink: 0; }
+.detail-value { font-size: 14px; color: var(--text-primary); font-weight: 500; }
+.seller-actions { display: flex; gap: 12px; }
+
 @media (max-width: 768px) {
-  .seller-profile-page { padding: 12px; }
-  .profile-content { flex-direction: column; align-items: center; }
-  .info-section { width: 100%; }
+  .seller-card { padding: 20px; }
+  .seller-top { flex-direction: column; text-align: center; }
 }
 </style>

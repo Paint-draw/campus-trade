@@ -1,18 +1,26 @@
 <template>
   <div class="login-page">
-    <el-card class="login-card">
-      <h2 class="title">欢迎登录 校园交易</h2>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="0">
-        <el-form-item prop="username">
-          <el-input v-model="form.username" placeholder="用户名" size="large" prefix-icon="User" />
+    <!-- 背景纹理 -->
+    <div class="bg-pattern"></div>
+
+    <!-- 居中卡片 -->
+    <div class="login-card">
+      <div class="card-brand">
+        <div class="brand-icon">📚</div>
+        <h1 class="brand-title">校园交易</h1>
+        <p class="brand-subtitle">登录你的账号</p>
+      </div>
+
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="login-form">
+        <el-form-item prop="username" label="用户名">
+          <el-input v-model="form.username" placeholder="输入用户名" size="large" />
         </el-form-item>
-        <el-form-item prop="password">
+        <el-form-item prop="password" label="密码">
           <el-input
             v-model="form.password"
             type="password"
-            placeholder="密码"
+            placeholder="输入密码"
             size="large"
-            prefix-icon="Lock"
             show-password
             @keyup.enter="handleLogin"
           />
@@ -21,7 +29,7 @@
           <el-button
             type="primary"
             size="large"
-            style="width:100%"
+            class="login-btn"
             :loading="loading"
             @click="handleLogin"
           >
@@ -29,11 +37,11 @@
           </el-button>
         </el-form-item>
       </el-form>
-      <div class="footer-links">
-        还没有账号？
-        <el-link type="primary" @click="router.push('/register')">立即注册</el-link>
+
+      <div class="card-footer">
+        还没有账号？<router-link to="/register" class="link">立即注册 →</router-link>
       </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -58,18 +66,10 @@ const rules = {
 }
 
 const handleLogin = async () => {
-  // 表单验证
-  try {
-    await formRef.value?.validate()
-  } catch {
-    return
-  }
-
+  try { await formRef.value?.validate() } catch { return }
   loading.value = true
   try {
-    // request 拦截器已剥离外层 Result，loginVO 直接就是 LoginVO 对象
     const loginVO = await userApi.login(form)
-
     userStore.setToken(loginVO.token)
     userStore.setUserInfo({
       id: loginVO.userId,
@@ -82,13 +82,10 @@ const handleLogin = async () => {
       status: 1,
       createTime: '',
     })
-
     ElMessage.success('登录成功')
     const redirect = (route.query.redirect as string) || '/home'
     router.push(redirect)
-  } catch {
-    // 错误已在 request 拦截器中统一弹出，此处无需重复提示
-  } finally {
+  } catch { /* 错误已由拦截器处理 */ } finally {
     loading.value = false
   }
 }
@@ -96,13 +93,103 @@ const handleLogin = async () => {
 
 <style scoped>
 .login-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 56px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  position: relative;
+  overflow: hidden;
 }
-.login-card { width: 400px; padding: 20px; border-radius: 12px; }
-.title { text-align: center; margin-bottom: 30px; color: #333; }
-.footer-links { text-align: center; color: #999; }
+
+/* 背景圆点纹理 */
+.bg-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--border-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* 卡片 */
+.login-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  padding: 44px 40px 36px;
+  width: 380px;
+  max-width: calc(100vw - 40px);
+  box-shadow: var(--shadow-float);
+  position: relative;
+  text-align: center;
+  animation: fadeInScale 0.4s ease both;
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 品牌区 */
+.card-brand {
+  margin-bottom: 28px;
+}
+.brand-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--theme-bg-gradient);
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: #8B4513;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* 表单 */
+.login-form {
+  text-align: left;
+}
+.login-form :deep(.el-form-item__label) {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding-bottom: 2px;
+}
+
+.login-btn {
+  width: 100%;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  font-size: 14px;
+  height: 44px;
+  letter-spacing: 0.1em;
+}
+
+/* 底部 */
+.card-footer {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 20px;
+}
+.link {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.link:hover {
+  color: var(--color-primary-dark);
+}
 </style>

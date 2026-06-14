@@ -1,33 +1,41 @@
 <template>
   <div class="register-page">
-    <el-card class="register-card">
-      <h2 class="title">注册账号</h2>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="0">
-        <el-form-item prop="username">
-          <el-input v-model="form.username" placeholder="用户名（3-20位）" size="large" prefix-icon="User" />
+    <div class="bg-pattern"></div>
+
+    <div class="register-card">
+      <div class="card-brand">
+        <div class="brand-icon">📚</div>
+        <h1 class="brand-title">校园交易</h1>
+        <p class="brand-subtitle">加入我们，发现校园好物</p>
+      </div>
+
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="register-form">
+        <el-form-item prop="username" label="用户名">
+          <el-input v-model="form.username" placeholder="3-20位字母或数字" size="large" />
         </el-form-item>
-        <el-form-item prop="password">
-          <el-input v-model="form.password" type="password" placeholder="密码（6-20位）" size="large" prefix-icon="Lock" show-password />
+        <el-form-item prop="password" label="密码">
+          <el-input v-model="form.password" type="password" placeholder="6-20位密码" size="large" show-password />
         </el-form-item>
-        <el-form-item prop="nickname">
-          <el-input v-model="form.nickname" placeholder="昵称" size="large" prefix-icon="Avatar" />
+        <el-form-item prop="nickname" label="昵称">
+          <el-input v-model="form.nickname" placeholder="你的昵称" size="large" />
         </el-form-item>
-        <el-form-item prop="phone">
-          <el-input v-model="form.phone" placeholder="手机号（必填）" size="large" prefix-icon="Phone" />
+        <el-form-item prop="phone" label="手机号">
+          <el-input v-model="form.phone" placeholder="必填，用于联系交易" size="large" />
+        </el-form-item>
+        <el-form-item label="学校">
+          <el-input v-model="form.school" placeholder="选填" size="large" />
         </el-form-item>
         <el-form-item>
-          <el-input v-model="form.school" placeholder="学校（选填）" size="large" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" size="large" style="width:100%" :loading="loading" @click="handleRegister">
+          <el-button type="primary" size="large" class="register-btn" :loading="loading" @click="handleRegister">
             注 册
           </el-button>
         </el-form-item>
       </el-form>
-      <div class="footer-links">
-        已有账号？<el-link type="primary" @click="router.push('/login')">立即登录</el-link>
+
+      <div class="card-footer">
+        已有账号？<router-link to="/login" class="link">立即登录 →</router-link>
       </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -63,27 +71,16 @@ const rules = {
 }
 
 const handleRegister = async () => {
-  // 表单验证
-  try {
-    await formRef.value?.validate()
-  } catch {
-    return
-  }
-
+  try { await formRef.value?.validate() } catch { return }
   loading.value = true
   try {
-    // 将空字符串转为 undefined，避免后端验证误报
-    const registerData = {
+    await userApi.register({
       ...form,
       school: form.school || undefined,
-    }
-    await userApi.register(registerData)
-
+    })
     ElMessage.success('注册成功，请登录')
     router.push('/login')
-  } catch {
-    // 错误已在 request 拦截器中统一弹出，此处无需重复提示
-  } finally {
+  } catch { /* 错误已由拦截器处理 */ } finally {
     loading.value = false
   }
 }
@@ -91,13 +88,101 @@ const handleRegister = async () => {
 
 <style scoped>
 .register-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 56px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  position: relative;
+  overflow: hidden;
 }
-.register-card { width: 420px; padding: 20px; border-radius: 12px; }
-.title { text-align: center; margin-bottom: 30px; color: #333; }
-.footer-links { text-align: center; color: #999; }
+
+.bg-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--border-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.register-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  padding: 40px 40px 32px;
+  width: 400px;
+  max-width: calc(100vw - 40px);
+  box-shadow: var(--shadow-float);
+  position: relative;
+  text-align: center;
+  animation: fadeInScale 0.4s ease both;
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.card-brand {
+  margin-bottom: 24px;
+}
+.brand-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--theme-bg-gradient);
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #8B4513;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.register-form {
+  text-align: left;
+}
+.register-form :deep(.el-form-item__label) {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding-bottom: 2px;
+}
+.register-form :deep(.el-form-item) {
+  margin-bottom: 14px;
+}
+
+.register-btn {
+  width: 100%;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  font-size: 14px;
+  height: 44px;
+  letter-spacing: 0.1em;
+}
+
+.card-footer {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 16px;
+}
+.link {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.link:hover {
+  color: var(--color-primary-dark);
+}
 </style>
