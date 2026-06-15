@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.campus.admin.dto.AnnouncementDTO;
+import com.campus.admin.entity.AdminOperationLog;
 import com.campus.admin.entity.SystemAnnouncement;
 import com.campus.admin.feign.MessageFeignClient;
 import com.campus.admin.feign.UserFeignClient;
+import com.campus.admin.mapper.AdminOperationLogMapper;
 import com.campus.admin.mapper.SystemAnnouncementMapper;
 import com.campus.admin.service.AnnouncementService;
 import com.campus.admin.vo.AnnouncementVO;
@@ -33,10 +35,11 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
 
     private final UserFeignClient userFeignClient;
     private final MessageFeignClient messageFeignClient;
+    private final AdminOperationLogMapper operationLogMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void publish(Long publisherId, String publisherName, AnnouncementDTO dto) {
+    public void publish(Long publisherId, String publisherName, AnnouncementDTO dto, String ip) {
         SystemAnnouncement ann = BeanUtil.copyProperties(dto, SystemAnnouncement.class);
         ann.setPublisherId(publisherId);
         ann.setPublisherName(publisherName);
@@ -45,6 +48,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
         }
         save(ann);
         log.info("[公告] 管理员{}发布了公告: {}, status={}", publisherId, dto.getTitle(), dto.getStatus());
+        saveOpLog(publisherId, publisherName, "ANNOUNCEMENT_PUBLISH", "announcement", ann.getId(),
+                (dto.getStatus() == 1 ? "发布" : "保存草稿") + "公告: " + dto.getTitle(), ip);
 
         // 仅当status=1(已发布)时推送通知
         if (dto.getStatus() != null && dto.getStatus() == 1) {
@@ -55,7 +60,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateAnnouncement(Long id, AnnouncementDTO dto) {
+    public void updateAnnouncement(Long id, AnnouncementDTO dto, Long operatorId, String operatorName, String ip) {
         SystemAnnouncement ann = getById(id);
         if (ann == null) throw new BusinessException(ResultCode.NOT_FOUND);
         BeanUtil.copyProperties(dto, ann);
@@ -67,11 +72,12 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
             return;
         }
         updateById(ann);
+        saveOpLog(operatorId, operatorName, "ANNOUNCEMENT_EDIT", "announcement", id, "编辑公告: " + dto.getTitle(), ip);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void revoke(Long id) {
+    public void revoke(Long id, Long operatorId, String operatorName, String ip) {
         SystemAnnouncement ann = getById(id);
         if (ann == null) throw new BusinessException(ResultCode.NOT_FOUND);
         // 撤回前记录原状态
@@ -83,6 +89,23 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
         // 撤回已发布公告→通知用户
         if (wasPublished) {
             sendNotifyToAll(title, "平台公告「" + title + "」已被撤回", ann.getId());
+        }
+        saveOpLog(operatorId, operatorName, "ANNOUNCEMENT_REVOKE", "announcement", id, "撤回公告: " + title, ip);
+    }
+
+    private void saveOpLog(Long operatorId, String operatorName, String action, String targetType, Long targetId, String detail, String ip) {
+        try {
+            AdminOperationLog opLog = new AdminOperationLog();
+            opLog.setOperatorId(operatorId);
+            opLog.setOperatorName(operatorName);
+            opLog.setAction(action);
+            opLog.setTargetType(targetType);
+            opLog.setTargetId(targetId);
+            opLog.setDetail(detail);
+            opLog.setIp(ip);
+            operationLogMapper.insert(opLog);
+        } catch (Exception e) {
+            log.warn("[操作日志] 写入失败: {}", e.getMessage());
         }
     }
 
@@ -122,8 +145,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
     public PageResult<AnnouncementVO> adminList(Integer page, Integer size) {
         Page<SystemAnnouncement> pg = page(new Page<>(page, size),
                 new LambdaQueryWrapper<SystemAnnouncement>()
-                        .orderByDesc(SystemAnnouncement::getIsTop)
-                        .orderByDesc(SystemAnnouncement::getCreateTime));
+                        .last("ORDER BY CASE WHEN is_top > 0 THEN 0 ELSE 1 END, is_top ASC, create_time DESC"));
         return PageResult.of(pg.getCurrent(), pg.getSize(), pg.getTotal(),
                 pg.getRecords().stream().map(this::toVO).collect(Collectors.toList()));
     }
@@ -133,8 +155,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
         Page<SystemAnnouncement> pg = page(new Page<>(page, size),
                 new LambdaQueryWrapper<SystemAnnouncement>()
                         .eq(SystemAnnouncement::getStatus, 1)
-                        .orderByDesc(SystemAnnouncement::getIsTop)
-                        .orderByDesc(SystemAnnouncement::getPublishedAt));
+                        .last("ORDER BY CASE WHEN is_top > 0 THEN 0 ELSE 1 END, is_top ASC, published_at DESC"));
         return PageResult.of(pg.getCurrent(), pg.getSize(), pg.getTotal(),
                 pg.getRecords().stream().map(this::toVO).collect(Collectors.toList()));
     }

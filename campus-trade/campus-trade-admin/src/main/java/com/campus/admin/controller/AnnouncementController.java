@@ -1,6 +1,7 @@
 package com.campus.admin.controller;
 
 import com.campus.admin.dto.AnnouncementDTO;
+import com.campus.admin.feign.UserFeignClient;
 import com.campus.admin.service.AnnouncementService;
 import com.campus.admin.vo.AnnouncementVO;
 import com.campus.common.constant.CommonConstants;
@@ -19,6 +20,9 @@ import javax.validation.Valid;
 public class AnnouncementController {
 
     private final AnnouncementService announcementService;
+    private final UserFeignClient userFeignClient;
+
+    private String getAdminName(Long id) { try { return String.valueOf(userFeignClient.getUserInfo(id).getData().getOrDefault("nickname", "")); } catch (Exception e) { return ""; } }
 
     /* ========== 公开接口 ========== */
 
@@ -42,8 +46,9 @@ public class AnnouncementController {
     @PostMapping("/admin/announcements")
     public Result<Void> publish(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long publisherId,
-            @Valid @RequestBody AnnouncementDTO dto) {
-        announcementService.publish(publisherId, "管理员", dto);
+            @Valid @RequestBody AnnouncementDTO dto,
+            javax.servlet.http.HttpServletRequest request) {
+        announcementService.publish(publisherId, getAdminName(publisherId), dto, request.getRemoteAddr());
         return Result.success();
     }
 
@@ -51,15 +56,21 @@ public class AnnouncementController {
     @PutMapping("/admin/announcements/{id}")
     public Result<Void> update(
             @PathVariable Long id,
-            @Valid @RequestBody AnnouncementDTO dto) {
-        announcementService.updateAnnouncement(id, dto);
+            @Valid @RequestBody AnnouncementDTO dto,
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long operatorId,
+            javax.servlet.http.HttpServletRequest request) {
+        String name = getAdminName(operatorId);
+        announcementService.updateAnnouncement(id, dto, operatorId, name, request.getRemoteAddr());
         return Result.success();
     }
 
     @ApiOperation("管理员-撤回公告")
     @PutMapping("/admin/announcements/{id}/revoke")
-    public Result<Void> revoke(@PathVariable Long id) {
-        announcementService.revoke(id);
+    public Result<Void> revoke(@PathVariable Long id,
+                                @RequestHeader(CommonConstants.USER_ID_HEADER) Long operatorId,
+                                javax.servlet.http.HttpServletRequest request) {
+        String name = getAdminName(operatorId);
+        announcementService.revoke(id, operatorId, name, request.getRemoteAddr());
         return Result.success();
     }
 

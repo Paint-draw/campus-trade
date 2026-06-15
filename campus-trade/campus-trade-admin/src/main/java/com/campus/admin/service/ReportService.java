@@ -30,5 +30,5 @@ public interface ReportService extends IService<Report> {
     PageResult<ReportVO> getPendingReports(Integer page, Integer size, Integer targetType, Integer status);
 
     /** 管理员处理举报 */
-    void handleReport(Long reportId, Long handlerId, ReportHandleDTO dto);
+    void handleReport(Long reportId, Long handlerId, String handlerName, ReportHandleDTO dto, String ip);
 }

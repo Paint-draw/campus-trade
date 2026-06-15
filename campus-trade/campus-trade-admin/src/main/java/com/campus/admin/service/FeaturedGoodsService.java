@@ -9,13 +9,13 @@ import java.util.List;
 public interface FeaturedGoodsService extends IService<FeaturedGoods> {
 
     /** 添加精选商品 */
-    void addFeatured(FeaturedDTO dto);
+    void addFeatured(FeaturedDTO dto, Long operatorId, String operatorName, String ip);
 
     /** 移除精选 */
-    void removeFeatured(Long id);
+    void removeFeatured(Long id, Long operatorId, String operatorName, String ip);
 
     /** 按商品ID取消精选 */
-    void removeByGoodsId(Long goodsId);
+    void removeByGoodsId(Long goodsId, Long operatorId, String operatorName, String ip);
 
     /** 精选列表 */
     List<FeaturedGoods> listActive();

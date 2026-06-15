@@ -5,7 +5,7 @@
       <el-empty v-if="!loading && list.length === 0" description="暂无公告" :image-size="60" />
       <div v-for="a in list" :key="a.id" class="ann-card hover-lift" @click="openDetail(a)">
         <div class="ann-top">
-          <span v-if="a.isTop === 1" class="ann-top-badge">置顶</span>
+          <span v-if="a.isTop > 0" class="ann-top-badge">📌 置顶 #{{ a.isTop }}</span>
           <span class="ann-title">{{ a.title }}</span>
           <span class="ann-time">{{ a.publishedAt || a.createTime }}</span>
         </div>

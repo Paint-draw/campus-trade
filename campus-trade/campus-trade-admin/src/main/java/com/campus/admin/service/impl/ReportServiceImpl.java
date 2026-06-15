@@ -107,7 +107,7 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void handleReport(Long reportId, Long handlerId, ReportHandleDTO dto) {
+    public void handleReport(Long reportId, Long handlerId, String handlerName, ReportHandleDTO dto, String ip) {
         Report r = getById(reportId);
         if (r == null) throw new BusinessException(ResultCode.NOT_FOUND);
         if (r.getStatus() != 0) throw new BusinessException("该举报已处理");
@@ -122,10 +122,12 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
         // 记录操作日志
         AdminOperationLog opLog = new AdminOperationLog();
         opLog.setOperatorId(handlerId);
+        opLog.setOperatorName(handlerName);
         opLog.setAction("HANDLE_REPORT");
         opLog.setTargetType("report");
         opLog.setTargetId(reportId);
         opLog.setDetail("处理举报#" + reportId + ", 动作:" + ACTION_MAP.get(dto.getHandleAction()) + ", 结果:" + dto.getHandleResult());
+        opLog.setIp(ip);
         operationLogMapper.insert(opLog);
         log.info("[举报处理] 管理员{}处理举报#{}, 动作={}", handlerId, reportId, ACTION_MAP.get(dto.getHandleAction()));
 

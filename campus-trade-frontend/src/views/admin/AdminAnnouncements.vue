@@ -10,6 +10,7 @@
     <div v-for="a in list" :key="a.id" class="ann-card">
       <div class="ann-top">
         <span class="ann-title">{{ a.title }}</span>
+        <span v-if="a.isTop > 0" class="ann-top-badge">📌 已置顶至第 {{ a.isTop }} 位</span>
         <span :class="['ann-status', 's-' + a.status]">{{ statusText(a.status) }}</span>
       </div>
       <div class="ann-bot">
@@ -29,6 +30,10 @@
         </el-form-item>
         <el-form-item label="内容">
           <el-input v-model="form.content" type="textarea" :rows="6" placeholder="公告内容" maxlength="2000" show-word-limit />
+        </el-form-item>
+        <el-form-item label="置顶排序">
+          <el-input-number v-model="form.isTop" :min="0" style="width:100%" />
+          <div class="form-hint">0=普通排序，数字越小越靠前，1=第1位</div>
         </el-form-item>
         <el-form-item label="发布选项">
           <el-radio-group v-model="form.status">
@@ -54,7 +59,7 @@ const loading = ref(false); const saving = ref(false)
 const list = ref<any[]>([]); const page = ref(1); const total = ref(0)
 
 const editorVisible = ref(false); const editing = ref<any>(null)
-const form = ref({ title: '', content: '', status: 1 })
+const form = ref({ title: '', content: '', isTop: 0, status: 1 })
 
 const statusText = (s: number) => ({ 0: '草稿', 1: '已发布', 2: '已撤回' }[s] || '')
 
@@ -67,10 +72,10 @@ const fetchList = async () => {
 const openEditor = (ann?: any) => {
   if (ann) {
     editing.value = ann
-    form.value = { title: ann.title, content: ann.content, status: ann.status }
+    form.value = { title: ann.title, content: ann.content, isTop: ann.isTop || 0, status: ann.status }
   } else {
     editing.value = null
-    form.value = { title: '', content: '', status: 1 }
+    form.value = { title: '', content: '', isTop: 0, status: 1 }
   }
   editorVisible.value = true
 }
@@ -106,10 +111,12 @@ onMounted(fetchList)
 }
 .ann-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .ann-title { font-weight: 600; color: var(--text-primary); }
+.ann-top-badge { font-size: 10px; background: #FFF3E0; color: #E65100; padding: 2px 10px; border-radius: var(--radius-full); font-weight: 600; white-space: nowrap; }
 .ann-status { font-size: 10px; padding: 2px 10px; border-radius: var(--radius-full); font-weight: 600; }
 .ann-status.s-0 { background: var(--bg-input); color: var(--text-tertiary); }
 .ann-status.s-1 { background: var(--color-success-bg); color: var(--color-success); }
 .ann-status.s-2 { background: var(--color-danger-bg); color: var(--color-danger); }
 .ann-bot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-tertiary); }
 .ann-actions { display: flex; gap: 4px; }
+.form-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
 </style>

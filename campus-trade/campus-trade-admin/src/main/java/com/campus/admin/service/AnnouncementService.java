@@ -9,13 +9,13 @@ import com.campus.common.result.PageResult;
 public interface AnnouncementService extends IService<SystemAnnouncement> {
 
     /** 管理员发布公告 */
-    void publish(Long publisherId, String publisherName, AnnouncementDTO dto);
+    void publish(Long publisherId, String publisherName, AnnouncementDTO dto, String ip);
 
     /** 管理员编辑公告 */
-    void updateAnnouncement(Long announcementId, AnnouncementDTO dto);
+    void updateAnnouncement(Long announcementId, AnnouncementDTO dto, Long operatorId, String operatorName, String ip);
 
     /** 管理员撤回公告 */
-    void revoke(Long announcementId);
+    void revoke(Long announcementId, Long operatorId, String operatorName, String ip);
 
     /** 管理员列表 */
     PageResult<AnnouncementVO> adminList(Integer page, Integer size);

@@ -3,7 +3,9 @@ package com.campus.admin.controller;
 import com.campus.admin.dto.ReportHandleDTO;
 import com.campus.admin.dto.ReportSubmitDTO;
 import com.campus.admin.entity.ReportReason;
+import com.campus.admin.feign.UserFeignClient;
 import com.campus.admin.service.DashboardService;
+import com.campus.admin.service.OssService;
 import com.campus.admin.service.ReportService;
 import com.campus.admin.vo.ReportVO;
 import com.campus.common.constant.CommonConstants;
@@ -24,8 +26,20 @@ public class ReportController {
 
     private final ReportService reportService;
     private final DashboardService dashboardService;
+    private final UserFeignClient userFeignClient;
+    private final OssService ossService;
+
+    private String getOperatorName(Long adminId) {
+        try { return String.valueOf(userFeignClient.getUserInfo(adminId).getData().getOrDefault("nickname", "")); } catch (Exception e) { return ""; }
+    }
 
     /* ========== 用户端 ========== */
+
+    @ApiOperation("上传举报举证图片")
+    @PostMapping("/report/upload")
+    public Result<String> uploadEvidence(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        return Result.success(ossService.upload(file));
+    }
 
     @ApiOperation("获取举报原因列表")
     @GetMapping("/report/reasons")
@@ -74,8 +88,11 @@ public class ReportController {
     public Result<Void> handleReport(
             @PathVariable Long id,
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long handlerId,
-            @Valid @RequestBody ReportHandleDTO dto) {
-        reportService.handleReport(id, handlerId, dto);
+            @Valid @RequestBody ReportHandleDTO dto,
+            javax.servlet.http.HttpServletRequest request) {
+        String ip = request.getRemoteAddr();
+        String name = getOperatorName(handlerId);
+        reportService.handleReport(id, handlerId, name, dto, ip);
         dashboardService.refreshCache();
         return Result.success();
     }

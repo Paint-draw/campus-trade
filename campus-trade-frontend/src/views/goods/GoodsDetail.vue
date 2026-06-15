@@ -218,6 +218,18 @@
         <el-form-item label="补充说明（选填）">
           <el-input v-model="reportForm.reasonDesc" type="textarea" :rows="2" placeholder="请详细描述举报原因..." maxlength="500" show-word-limit />
         </el-form-item>
+        <el-form-item label="举证图片（选填）">
+          <el-upload
+            v-model:file-list="reportImages"
+            :http-request="uploadEvidence"
+            list-type="picture-card"
+            :limit="3"
+            accept="image/*"
+            :before-upload="beforeUploadEvidence"
+          >
+            <span style="font-size:24px">+</span>
+          </el-upload>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="reportVisible = false">取消</el-button>
@@ -236,6 +248,7 @@ import { orderApi } from '@/api/order'
 import { messageApi } from '@/api/message'
 import { userApi } from '@/api/user'
 import { reportApi } from '@/api/admin'
+import request from '@/utils/request'
 import { useUserStore } from '@/stores/user'
 import type { GoodsVO, CommentVO } from '@/types'
 
@@ -427,6 +440,8 @@ const copyShareLink = () => {
 const reportVisible = ref(false); const reportSubmitting = ref(false)
 const reportReasons = ref<any[]>([])
 const reportForm = reactive({ reasonType: undefined as number | undefined, reasonDesc: '' })
+const reportImages = ref<any[]>([])
+const reportImageUrls = ref<string[]>([])
 const reportTargetType = ref(1)  // 1=商品 2=评论
 const reportTargetId = ref(0)
 const reportTargetSnapshot = ref('')
@@ -438,7 +453,7 @@ const openReport = async () => {
   reportTargetType.value = 1; reportTargetId.value = goods.value!.id as number
   reportTargetSnapshot.value = goods.value!.title || ''
   try { reportReasons.value = await reportApi.getReasons(1) } catch { reportReasons.value = [] }
-  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportVisible.value = true
+  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportImages.value = []; reportImageUrls.value = []; reportVisible.value = true
 }
 
 const openCommentReport = async (comment: CommentVO) => {
@@ -446,7 +461,25 @@ const openCommentReport = async (comment: CommentVO) => {
   reportTargetType.value = 2; reportTargetId.value = comment.id as number
   reportTargetSnapshot.value = (comment.content || '').slice(0, 100)
   try { reportReasons.value = await reportApi.getReasons(2) } catch { reportReasons.value = [] }
-  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportVisible.value = true
+  reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportImages.value = []; reportImageUrls.value = []; reportVisible.value = true
+}
+
+const uploadEvidence = async (options: any) => {
+  const formData = new FormData()
+  formData.append('file', options.file)
+  try {
+    const res = await request.post('/report/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    reportImageUrls.value.push(res)
+    // 更新 el-upload 显示状态
+    (options.file as any).url = res
+  } catch { ElMessage.error('图片上传失败') }
+  options.onSuccess()
+}
+
+const beforeUploadEvidence = (file: File) => {
+  if (!file.type.startsWith('image/')) { ElMessage.error('只能上传图片'); return false }
+  if (file.size > 50 * 1024 * 1024) { ElMessage.error('图片不超过50MB'); return false }
+  return true
 }
 
 const submitReport = async () => {
@@ -459,6 +492,7 @@ const submitReport = async () => {
       targetSnapshot: reportTargetSnapshot.value,
       reasonType: reportForm.reasonType,
       reasonDesc: reportForm.reasonDesc || undefined,
+      evidenceImages: reportImageUrls.value.length > 0 ? reportImageUrls.value.join(',') : undefined,
     })
     ElMessage.success('举报已提交'); reportVisible.value = false
   } catch { /* ignore */ } finally { reportSubmitting.value = false }
