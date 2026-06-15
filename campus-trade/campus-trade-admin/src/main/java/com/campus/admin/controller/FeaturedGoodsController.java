@@ -2,6 +2,7 @@ package com.campus.admin.controller;
 
 import com.campus.admin.dto.FeaturedDTO;
 import com.campus.admin.entity.FeaturedGoods;
+import com.campus.admin.feign.GoodsFeignClient;
 import com.campus.admin.service.FeaturedGoodsService;
 import com.campus.common.result.Result;
 import io.swagger.annotations.Api;
@@ -10,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.util.List;
+import java.util.*;
 
 @Api(tags = "精选商品管理")
 @RestController
@@ -19,8 +20,9 @@ import java.util.List;
 public class FeaturedGoodsController {
 
     private final FeaturedGoodsService featuredGoodsService;
+    private final GoodsFeignClient goodsFeignClient;
 
-    @ApiOperation("精选列表")
+    @ApiOperation("精选列表（管理后台）")
     @GetMapping
     public Result<List<FeaturedGoods>> list() {
         return Result.success(featuredGoodsService.listActive());
@@ -33,10 +35,39 @@ public class FeaturedGoodsController {
         return Result.success();
     }
 
-    @ApiOperation("移除精选")
+    @ApiOperation("移除精选（按精选记录ID）")
     @DeleteMapping("/{id}")
     public Result<Void> remove(@PathVariable Long id) {
         featuredGoodsService.removeFeatured(id);
         return Result.success();
+    }
+
+    @ApiOperation("取消精选（按商品ID）")
+    @DeleteMapping("/by-goods/{goodsId}")
+    public Result<Void> removeByGoodsId(@PathVariable Long goodsId) {
+        featuredGoodsService.removeByGoodsId(goodsId);
+        return Result.success();
+    }
+
+    @ApiOperation("精选商品列表（公开，含商品详情）")
+    @GetMapping("/public")
+    public Result<List<Map<String, Object>>> publicFeatured() {
+        List<FeaturedGoods> featured = featuredGoodsService.listActive();
+        if (featured.isEmpty()) return Result.success(Collections.emptyList());
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (FeaturedGoods fg : featured) {
+            try {
+                Map<String, Object> goods = goodsFeignClient.getGoodsDetail(fg.getGoodsId()).getData();
+                if (goods != null && Integer.valueOf(1).equals(goods.get("status"))) {
+                    goods.put("featuredPosition", fg.getPosition());
+                    goods.put("featuredId", fg.getId());
+                    result.add(goods);
+                }
+            } catch (Exception e) {
+                // goods might be deleted or off-shelf, skip
+            }
+        }
+        return Result.success(result);
     }
 }

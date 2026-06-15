@@ -14,6 +14,9 @@ public interface FeaturedGoodsService extends IService<FeaturedGoods> {
     /** 移除精选 */
     void removeFeatured(Long id);
 
+    /** 按商品ID取消精选 */
+    void removeByGoodsId(Long goodsId);
+
     /** 精选列表 */
     List<FeaturedGoods> listActive();
 }

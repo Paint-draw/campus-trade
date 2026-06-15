@@ -36,62 +36,34 @@
       <el-empty v-if="!loading && goods.length === 0" description="暂无商品，快来发布第一件吧 ✨" :image-size="100" />
 
       <template v-else>
-        <!-- 第一件：特色大卡片（横贯） -->
         <div
-          v-if="goods.length > 0"
-          class="featured-card stagger-item"
-          @click="router.push(`/goods/${goods[0].id}`)"
+          v-for="(item, idx) in goods"
+          :key="item.id"
+          class="goods-row stagger-item hover-lift"
+          @click="router.push(`/goods/${item.id}`)"
         >
-          <div class="featured-image">
-            <el-image v-if="goods[0].imageList?.[0]" :src="goods[0].imageList[0]" fit="cover" class="featured-img">
+          <div class="goods-row-image">
+            <el-image v-if="item.imageList?.[0]" :src="item.imageList[0]" fit="cover" class="goods-row-img" lazy>
               <template #error>
                 <div class="image-fallback">{{ activeCategoryIcon }}</div>
               </template>
             </el-image>
             <div v-else class="image-fallback">{{ activeCategoryIcon }}</div>
           </div>
-          <div class="featured-body">
-            <div class="featured-badge">🔥 热门推荐</div>
-            <h3 class="featured-title">{{ goods[0].title }}</h3>
-            <p class="featured-desc" v-if="goods[0].description">{{ goods[0].description.slice(0, 60) }}{{ goods[0].description.length > 60 ? '...' : '' }}</p>
-            <div class="featured-meta">
-              <span class="featured-price">¥{{ goods[0].price }}</span>
-              <span class="featured-original" v-if="goods[0].originalPrice">¥{{ goods[0].originalPrice }}</span>
-              <span class="featured-tag">{{ goods[0].conditionDesc }}</span>
+          <div class="goods-row-body">
+            <div class="goods-row-topline">
+              <span class="goods-row-cat">{{ item.categoryName }}</span>
+              <span v-if="item.featuredPosition !== undefined" class="goods-row-featured">⭐ 精选</span>
             </div>
-          </div>
-        </div>
-
-        <!-- 剩余：两列瀑布流 -->
-        <div class="goods-grid">
-          <div
-            v-for="(item, idx) in goods.slice(1)"
-            :key="item.id"
-            class="goods-card stagger-item hover-lift"
-            :style="{ animationDelay: `${0.1 + idx * 0.05}s` }"
-            @click="router.push(`/goods/${item.id}`)"
-          >
-            <div class="goods-card-image">
-              <el-image v-if="item.imageList?.[0]" :src="item.imageList[0]" fit="cover" class="goods-img" lazy>
-                <template #error>
-                  <div class="image-fallback">{{ activeCategoryIcon }}</div>
-                </template>
-              </el-image>
-              <div v-else class="image-fallback">{{ activeCategoryIcon }}</div>
-              <span class="goods-category-label">{{ item.categoryName }}</span>
-            </div>
-            <div class="goods-card-body">
-              <h4 class="goods-card-title">{{ item.title }}</h4>
-              <div class="goods-card-price-row">
-                <span class="goods-card-price">¥{{ item.price }}</span>
-                <span class="goods-card-original" v-if="item.originalPrice">¥{{ item.originalPrice }}</span>
-                <span class="goods-card-condition" :class="conditionClass(item.conditionDesc)">{{ item.conditionDesc }}</span>
-              </div>
-              <div class="goods-card-footer">
-                <span class="goods-card-views">👁 {{ item.viewCount }}</span>
-                <span class="goods-card-stock" v-if="item.stock > 0">库存 {{ item.stock }}</span>
-                <span class="goods-card-soldout" v-else>已售罄</span>
-              </div>
+            <h3 class="goods-row-title">{{ item.title }}</h3>
+            <p class="goods-row-desc" v-if="item.description">{{ item.description.slice(0, 80) }}{{ item.description.length > 80 ? '...' : '' }}</p>
+            <div class="goods-row-bottom">
+              <span class="goods-row-price">¥{{ item.price }}</span>
+              <span class="goods-row-original" v-if="item.originalPrice">¥{{ item.originalPrice }}</span>
+              <span class="goods-row-condition" :class="conditionClass(item.conditionDesc)">{{ item.conditionDesc }}</span>
+              <span class="goods-row-views">👁 {{ item.viewCount }}</span>
+              <span class="goods-row-stock" v-if="item.stock > 0">{{ item.stock }}件</span>
+              <span class="goods-row-soldout" v-else>售罄</span>
             </div>
           </div>
         </div>
@@ -116,12 +88,14 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { goodsApi } from '@/api/goods'
+import request from '@/utils/request'
 import type { GoodsVO } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
 const goods = ref<GoodsVO[]>([])
+const featuredGoods = ref<any[]>([])
 const total = ref(0)
 const activeCategory = ref('全部')
 
@@ -151,8 +125,17 @@ const categoryMap: Record<string, number> = {
 const fetchGoods = async () => {
   loading.value = true
   try {
-    const res = await goodsApi.list(query)
-    goods.value = res.records
+    // 并行拉取精选和普通商品
+    const [fetchedFeatured, res] = await Promise.all([
+      request.get('/admin/featured/public', { params: {} }).catch(() => []),
+      goodsApi.list(query),
+    ])
+    featuredGoods.value = (Array.isArray(fetchedFeatured) ? fetchedFeatured : [])
+    // 精选商品ID集合，用于从普通列表中排除
+    const featuredIds = new Set(featuredGoods.value.map((f: any) => f.id))
+    const regularGoods = (res.records || []).filter((g: GoodsVO) => !featuredIds.has(g.id))
+    // 精选在前，普通在后
+    goods.value = [...featuredGoods.value, ...regularGoods]
     total.value = Number(res.total)
   } finally {
     loading.value = false
@@ -263,180 +246,106 @@ onMounted(() => {
   color: var(--text-tertiary);
 }
 
-/* ---- Featured Card ---- */
-.featured-card {
+/* ---- Goods Row (横贯卡片: 左图右文) ---- */
+.goods-row {
   display: flex;
   background: var(--bg-card);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-card);
   cursor: pointer;
-  margin-bottom: 18px;
-  transition: box-shadow var(--transition-normal);
+  margin-bottom: 14px;
   border: 1px solid var(--border-color);
+  transition: box-shadow var(--transition-normal);
 }
-.featured-card:hover {
+.goods-row:hover {
   box-shadow: var(--shadow-card-hover);
 }
-.featured-image {
-  width: 240px;
-  min-height: 180px;
+.goods-row-image {
+  width: 220px;
   flex-shrink: 0;
+  min-height: 160px;
   background: var(--theme-bg-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.featured-img {
+.goods-row-img {
   width: 100%;
   height: 100%;
 }
 .image-fallback {
-  font-size: 64px;
+  font-size: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
 }
-.featured-body {
-  padding: 24px;
+.goods-row-body {
+  padding: 20px 24px;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
 }
-.featured-badge {
+.goods-row-topline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.goods-row-cat {
   font-size: 10px;
-  color: var(--color-accent);
-  font-weight: 700;
+  color: var(--theme-primary);
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 6px;
+  letter-spacing: 0.5px;
 }
-.featured-title {
-  font-family: var(--font-display);
-  font-size: 20px;
+.goods-row-featured {
+  font-size: 10px;
+  background: linear-gradient(135deg, #F5A623, #F7C948);
+  color: #FFF;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+.goods-row-title {
+  font-size: 17px;
   color: var(--text-primary);
   font-weight: 700;
   line-height: 1.3;
   margin-bottom: 6px;
-}
-.featured-desc {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 12px;
-}
-.featured-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.featured-price {
-  font-size: 24px;
-  color: var(--theme-primary);
-  font-weight: 800;
-}
-.featured-original {
-  font-size: 12px;
-  color: var(--text-tertiary);
-  text-decoration: line-through;
-}
-.featured-tag {
-  margin-left: auto;
-  font-size: 10px;
-  background: var(--theme-bg-light);
-  color: var(--theme-primary);
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  font-weight: 600;
-}
-
-/* ---- Goods Grid ---- */
-.goods-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-@media (max-width: 640px) {
-  .goods-grid {
-    grid-template-columns: 1fr;
-  }
-  .featured-card {
-    flex-direction: column;
-  }
-  .featured-image {
-    width: 100%;
-    min-height: 200px;
-  }
-}
-
-/* ---- Goods Card ---- */
-.goods-card {
-  background: var(--bg-card);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  box-shadow: var(--shadow-card);
-  cursor: pointer;
-  border: 1px solid var(--border-color);
-}
-.goods-card-image {
-  height: 180px;
-  background: var(--theme-bg-gradient);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-}
-.goods-img {
-  width: 100%;
-  height: 100%;
-}
-.goods-category-label {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  font-size: 10px;
-  background: rgba(0,0,0,0.45);
-  color: #FFF;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  font-weight: 600;
-}
-.goods-card-body {
-  padding: 14px 16px 16px;
-}
-.goods-card-title {
-  font-size: 14px;
-  color: var(--text-primary);
-  font-weight: 600;
-  line-height: 1.4;
-  margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.goods-card-price-row {
+.goods-row-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.goods-row-bottom {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 10px;
 }
-.goods-card-price {
-  font-size: 18px;
+.goods-row-price {
+  font-size: 20px;
   color: var(--theme-primary);
   font-weight: 800;
 }
-.goods-card-original {
-  font-size: 11px;
+.goods-row-original {
+  font-size: 12px;
   color: var(--text-tertiary);
   text-decoration: line-through;
 }
-.goods-card-condition {
-  margin-left: auto;
+.goods-row-condition {
   font-size: 10px;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
@@ -444,22 +353,35 @@ onMounted(() => {
   background: var(--color-success-bg);
   color: var(--color-success);
 }
-.goods-card-condition.cond-new {
+.goods-row-condition.cond-new {
   background: var(--color-primary-bg);
   color: var(--color-primary);
 }
-.goods-card-footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 11px;
+.goods-row-views {
+  margin-left: auto;
+  font-size: 12px;
   color: var(--text-tertiary);
 }
-.goods-card-stock {
+.goods-row-stock {
+  font-size: 12px;
   color: var(--color-success);
 }
-.goods-card-soldout {
+.goods-row-soldout {
+  font-size: 12px;
   color: var(--color-danger);
+}
+
+@media (max-width: 640px) {
+  .goods-row {
+    flex-direction: column;
+  }
+  .goods-row-image {
+    width: 100%;
+    min-height: 200px;
+  }
+  .goods-row-body {
+    padding: 16px;
+  }
 }
 
 /* ---- Pagination ---- */

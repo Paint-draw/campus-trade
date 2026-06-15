@@ -26,8 +26,8 @@ public interface ReportService extends IService<Report> {
 
     /* ---- 管理员 ---- */
 
-    /** 管理员查看待处理举报列表 */
-    PageResult<ReportVO> getPendingReports(Integer page, Integer size, Integer targetType);
+    /** 管理员查看举报列表（支持状态筛选，status=null则查全部） */
+    PageResult<ReportVO> getPendingReports(Integer page, Integer size, Integer targetType, Integer status);
 
     /** 管理员处理举报 */
     void handleReport(Long reportId, Long handlerId, ReportHandleDTO dto);

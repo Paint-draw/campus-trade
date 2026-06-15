@@ -49,7 +49,8 @@
           </div>
           <div class="card-actions">
             <el-button v-if="item.status === 1" size="small" type="danger" @click.stop="offShelf(item)">下架</el-button>
-            <el-button v-if="item.status === 1" size="small" type="warning" @click.stop="openFeature(item)">⭐ 精选</el-button>
+            <el-button v-if="item.status === 1 && !featuredIds.has(item.id)" size="small" type="warning" @click.stop="openFeature(item)">⭐ 精选</el-button>
+            <el-button v-if="item.status === 1 && featuredIds.has(item.id)" size="small" @click.stop="cancelFeature(item)">取消精选</el-button>
           </div>
         </div>
       </div>
@@ -87,6 +88,7 @@ import request from '@/utils/request'
 
 const loading = ref(false); const featuring = ref(false)
 const list = ref<any[]>([]); const total = ref(0)
+const featuredIds = ref(new Set<number>())
 const featureVisible = ref(false)
 const currentFeatureGoods = ref<any>(null)
 
@@ -109,9 +111,20 @@ const statusClass = (s: number) => s === 1 ? 'text-success' : 'text-muted'
 const fetchList = async () => {
   loading.value = true
   try {
-    const res = await request.get('/admin/goods/list', { params: query })
+    const [res, feat] = await Promise.all([
+      request.get('/admin/goods/list', { params: query }),
+      request.get('/admin/featured/public').catch(() => []),
+    ])
     list.value = res.records || []; total.value = res.total || 0
+    featuredIds.value = new Set((feat || []).map((f: any) => f.id))
   } finally { loading.value = false }
+}
+
+const cancelFeature = async (item: any) => {
+  try {
+    await request.delete(`/admin/featured/by-goods/${item.id}`)
+    ElMessage.success('已取消精选'); fetchList()
+  } catch { /* ignore */ }
 }
 
 const resetQuery = () => {

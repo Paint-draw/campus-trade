@@ -39,6 +39,10 @@ public class AdminAuthFilter implements GlobalFilter, Ordered {
         if (!path.startsWith("/api/admin/")) {
             return chain.filter(exchange);
         }
+        // 公开精选列表无需管理员权限
+        if (path.contains("/admin/featured/public")) {
+            return chain.filter(exchange);
+        }
 
         String role = request.getHeaders().getFirst(CommonConstants.USER_ROLE_HEADER);
 

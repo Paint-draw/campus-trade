@@ -34,17 +34,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import request from '@/utils/request'
 
 const data = ref<any>({ totalUsers: '-', totalGoods: '-', totalOrders: '-', pendingReports: 0 })
 
-onMounted(async () => {
+const fetchDashboard = async () => {
   try {
     const res = await request.get('/admin/dashboard')
     if (res) data.value = res
-  } catch { /* ignore - show defaults */ }
-})
+  } catch { /* ignore */ }
+}
+
+fetchDashboard()
+const timer = setInterval(fetchDashboard, 30000) // 每30秒自动刷新
+
+onUnmounted(() => clearInterval(timer))
 </script>
 
 <style scoped>

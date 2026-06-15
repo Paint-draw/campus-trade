@@ -46,6 +46,19 @@ public class FeaturedGoodsServiceImpl extends ServiceImpl<FeaturedGoodsMapper, F
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeByGoodsId(Long goodsId) {
+        List<FeaturedGoods> list = list(new LambdaQueryWrapper<FeaturedGoods>()
+                .eq(FeaturedGoods::getGoodsId, goodsId)
+                .eq(FeaturedGoods::getStatus, 1));
+        for (FeaturedGoods fg : list) {
+            fg.setStatus(0);
+            updateById(fg);
+        }
+        log.info("[精选] 取消精选: goodsId={}, 共 {} 条", goodsId, list.size());
+    }
+
+    @Override
     public List<FeaturedGoods> listActive() {
         return list(new LambdaQueryWrapper<FeaturedGoods>()
                 .eq(FeaturedGoods::getStatus, 1)

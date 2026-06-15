@@ -3,6 +3,7 @@ package com.campus.admin.controller;
 import com.campus.admin.dto.ReportHandleDTO;
 import com.campus.admin.dto.ReportSubmitDTO;
 import com.campus.admin.entity.ReportReason;
+import com.campus.admin.service.DashboardService;
 import com.campus.admin.service.ReportService;
 import com.campus.admin.vo.ReportVO;
 import com.campus.common.constant.CommonConstants;
@@ -22,6 +23,7 @@ import java.util.List;
 public class ReportController {
 
     private final ReportService reportService;
+    private final DashboardService dashboardService;
 
     /* ========== 用户端 ========== */
 
@@ -57,13 +59,14 @@ public class ReportController {
 
     /* ========== 管理员端 ========== */
 
-    @ApiOperation("管理员-举报列表")
+    @ApiOperation("管理员-举报列表（支持状态筛选）")
     @GetMapping("/admin/reports")
     public Result<PageResult<ReportVO>> getPendingReports(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer size,
-            @RequestParam(required = false) Integer targetType) {
-        return Result.success(reportService.getPendingReports(page, size, targetType));
+            @RequestParam(required = false) Integer targetType,
+            @RequestParam(required = false) Integer status) {
+        return Result.success(reportService.getPendingReports(page, size, targetType, status));
     }
 
     @ApiOperation("管理员-处理举报")
@@ -73,6 +76,7 @@ public class ReportController {
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long handlerId,
             @Valid @RequestBody ReportHandleDTO dto) {
         reportService.handleReport(id, handlerId, dto);
+        dashboardService.refreshCache();
         return Result.success();
     }
 }

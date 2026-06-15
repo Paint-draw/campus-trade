@@ -70,6 +70,7 @@
           >
             {{ cat.icon }} {{ cat.name }}
           </button>
+          <router-link to="/announcements" class="ann-link">📢 公告</router-link>
         </div>
       </nav>
     </header>
@@ -422,6 +423,23 @@ onUnmounted(() => {
   border-color: var(--theme-primary);
   color: #FFF;
   font-weight: 600;
+}
+.ann-link {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  text-decoration: none;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+.ann-link:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 /* ---- Main ---- */

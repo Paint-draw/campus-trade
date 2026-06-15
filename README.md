@@ -12,14 +12,15 @@ Campus-Trade 是一个基于微服务架构的大学生二手物品交易平台�
 
 ## 核心特性
 
-- **微服务架构** - 基于 Spring Cloud Alibaba 的分布式微服务设计，6 个独立服务模块
+- **微服务架构** - 基于 Spring Cloud Alibaba 的分布式微服务设计，7 个独立服务模块
 - **统一网关鉴权** - Gateway + JWT 实现统一认证和权限控制
 - **全文搜索引擎** - Elasticsearch 实现商品高性能搜索，支持多条件筛选与关键词高亮
 - **WebSocket 实时推送** - STOMP over SockJS 实现实时聊天消息推送和系统通知推送，替换低效的 HTTP 轮询
 - **用户社交互动** - 用户间关注、商品评论/回复/点赞、商品收藏等社交功能
 - **实时消息通信** - RabbitMQ 实现异步消息处理和系统解耦
 - **高并发库存管理** - Redis + Lua 脚本原子性扣减库存，防止超卖
-- **前后端分离** - Vue 3 + TypeScript 现代化前端架构
+- **管理员系统** - 独立管理后台，支持举报处理/公告发布/商品精选/数据概览
+- **前后端分离** - Vue 3 + TypeScript 现代化前端架构，全站温暖学者集市风格
 - **对象存储** - 阿里云 OSS 存储商品图片，UUID 生成唯一文件名
 - **消息可靠性保证** - ConfirmCallback + 重试机制 + 死信队列
 
@@ -115,9 +116,13 @@ Campus-Trade/
 │   │   ├── service/                 # WebSocketPushService（实时推送核心）
 │   │   ├── config/                  # WebSocketConfig, WebSocketAuthInterceptor, WebSocketEventListener
 │   │   └── entity/                  # Message, Notification
-│   └── campus-trade-search/          # 搜索服务（8085）
-│       ├── controller/              # GoodsSearchController, SearchAdminController
-│       └── entity/                  # GoodsDoc (ES索引文档)
+│   ├── campus-trade-search/          # 搜索服务（8085）
+│   │   ├── controller/              # GoodsSearchController, SearchAdminController
+│   │   └── entity/                  # GoodsDoc (ES索引文档)
+│   └── campus-trade-admin/           # 管理员服务（8086）
+│       ├── controller/              # DashboardController, ReportController, AnnouncementController
+│       ├── service/                 # 举报/公告/精选/仪表盘业务
+│       └── entity/                  # Report, Announcement, FeaturedGoods, OperationLog
 ├── campus-trade-frontend/            # 前端项目
 │   ├── src/
 │   │   ├── api/                      # API接口
@@ -129,7 +134,9 @@ Campus-Trade/
 ├── sql/                              # 数据库脚本
 │   ├── 01_campus_user_new_tables.sql
 │   ├── 02_campus_goods_new_tables.sql
-│   └── 03_campus_message_new_tables.sql
+│   ├── 03_campus_message_new_tables.sql
+│   ├── 04_campus_order_outbox.sql
+│   └── 05_campus_admin_new_tables.sql
 └── README.md
 ```
 
@@ -156,17 +163,14 @@ cd Campus-Trade
 
 #### 2. 数据库初始化
 ```sql
--- 创建数据库（4个库）
+-- 创建数据库（5个库）
 CREATE DATABASE campus_user   DEFAULT CHARACTER SET utf8mb4;
 CREATE DATABASE campus_goods  DEFAULT CHARACTER SET utf8mb4;
 CREATE DATABASE campus_order  DEFAULT CHARACTER SET utf8mb4;
 CREATE DATABASE campus_message DEFAULT CHARACTER SET utf8mb4;
+CREATE DATABASE campus_admin  DEFAULT CHARACTER SET utf8mb4;
 
--- 导入基础表（项目中包含的建表语句）
--- 再依次执行 sql/ 目录下的增量SQL脚本：
---   01_campus_user_new_tables.sql    (tb_user_follow, tb_user_notify_setting)
---   02_campus_goods_new_tables.sql   (tb_goods_comment, tb_comment_like, tb_goods_favorite, tb_goods字段扩展)
---   03_campus_message_new_tables.sql (tb_notification)
+-- 再依次执行 sql/ 目录下的增量SQL脚本
 ```
 
 #### 3. 配置环境变量
@@ -212,6 +216,7 @@ cd campus-trade-goods && mvn spring-boot:run
 cd campus-trade-order && mvn spring-boot:run
 cd campus-trade-message && mvn spring-boot:run
 cd campus-trade-search && mvn spring-boot:run
+cd campus-trade-admin && mvn spring-boot:run
 ```
 
 ### 前端启动
@@ -244,7 +249,7 @@ npm run dev
 ### 3. 评论与互动模块
 - 商品评论（支持一级评论与多级回复）
 - 评论点赞/取消点赞
-- 评论数、回复数实时统计
+- 评论数、回复数、浏览量、售出量 Redis 实时统计（定时同步 MySQL）
 
 ### 4. 收藏模块
 - 商品收藏/取消收藏
@@ -273,7 +278,17 @@ npm run dev
 - 未读消息计数与红点提醒
 - 在线状态检测（Redis Set 管理在线用户）
 
-### 8. 库存管理
+### 8. 管理员系统
+- 数据概览仪表盘（用户/商品/订单/举报统计）
+- 举报审核处理（商品/评论/用户三种类型，支持下架/删评/封禁/驳回）
+- 平台公告发布与管理（支持草稿/置顶/撤回）
+- 商品精选管理（设排序位置与有效期，首页优先展示，金色标签区分）
+- 用户管理（列表展示+关键词搜索）
+- 商品管理（搜索筛选+强制下架+设为精选）
+- 操作日志记录与追溯
+- 处理后双向通知（告知举报者结果和被告知者处理详情）
+
+### 9. 库存管理
 - Redis 缓存库存
 - Lua 脚本原子扣减
 - 防止超卖
@@ -281,7 +296,7 @@ npm run dev
 
 ## 数据库设计
 
-系统采用分库设计，4 个数据库共 11 张表：
+系统采用分库设计，5 个数据库共 22 张表（其中 5 张预留）：
 
 ### campus_user（用户库）
 | 表名 | 说明 | 状态 |
@@ -303,6 +318,22 @@ npm run dev
 | 表名 | 说明 | 状态 |
 |------|------|------|
 | `tb_order` | 订单表 | 原有 |
+| `tb_outbox` | 本地消息表（保证订单与通知原子性） | 新增 |
+
+### campus_admin（管理员库）— 8086 端口
+| 表名 | 说明 | 状态 |
+|------|------|------|
+| `tb_report` | 举报记录表 | 使用中 |
+| `tb_report_reason` | 举报原因模板（14条预设） | 使用中 |
+| `tb_system_announcement` | 平台公告表 | 使用中 |
+| `tb_featured_goods` | 精选商品表 | 使用中 |
+| `tb_admin_operation_log` | 管理员操作日志表 | 使用中 |
+| `tb_user_login_log` | 用户登录日志表 | 预留 |
+| `tb_user_rating` | 用户互评表 | 预留 |
+| `tb_goods_tag` | 商品标签表 | 预留 |
+| `tb_goods_tag_relation` | 商品标签关联表 | 预留 |
+| `tb_goods_question` | 商品问答表 | 预留 |
+| `tb_user_address` | 收货地址表 | 预留 |
 
 ### campus_message（消息库）
 | 表名 | 说明 | 状态 |
@@ -312,6 +343,16 @@ npm run dev
 
 > **设计说明**：所有表均使用雪花算法主键，支持逻辑删除（`deleted` 字段），关键查询字段均建立索引。
 
+### Redis 数据库分配
+
+| DB | 服务 | 存储内容 |
+|----|------|----------|
+| DB 0 | gateway + user + admin | JWT 会话、关注/粉丝关系、通知偏好、仪表盘缓存 |
+| DB 1 | goods + order(秒杀) | 库存缓存、收藏计数、评论点赞、秒杀缓冲 |
+| DB 2 | order | 预留（订单数据走 MySQL） |
+| DB 3 | message | WebSocket 在线用户集合 |
+| DB 4 | search | 预留（搜索走 Elasticsearch） |
+
 ## API文档
 
 启动服务后访问 Knife4j 文档：
@@ -320,6 +361,7 @@ npm run dev
 - 订单服务: `http://localhost:8083/doc.html`
 - 消息服务（含通知）: `http://localhost:8084/doc.html`
 - 搜索服务: `http://localhost:8085/doc.html`
+- 管理员服务: `http://localhost:8086/doc.html`
 
 ### WebSocket 端点
 

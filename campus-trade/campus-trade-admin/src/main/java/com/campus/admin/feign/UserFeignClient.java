@@ -20,4 +20,7 @@ public interface UserFeignClient {
 
     @GetMapping("/info/{userId}")
     Result<Map<String, Object>> getUserInfo(@PathVariable("userId") Long userId);
+
+    @GetMapping("/notify/system-enabled")
+    Result<List<Long>> getSystemNotifyEnabledUsers();
 }

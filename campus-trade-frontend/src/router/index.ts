@@ -90,6 +90,11 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
         {
+          path: 'announcements',
+          name: 'Announcements',
+          component: () => import('@/views/Announcements.vue'),
+        },
+        {
           path: 'report/:id',
           name: 'ReportDetail',
           component: () => import('@/views/user/ReportDetail.vue'),

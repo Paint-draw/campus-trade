@@ -9,6 +9,9 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Api(tags = "通知设置接口")
 @RestController
 @RequestMapping("/user/notify")
@@ -37,5 +40,15 @@ public class NotifySettingController {
             @RequestBody UserNotifySetting setting) {
         notifySettingService.updateSetting(userId, setting);
         return Result.success();
+    }
+
+    @ApiOperation("查询开启系统通知的用户ID（内部调用）")
+    @GetMapping("/system-enabled")
+    public Result<List<Long>> getSystemNotifyEnabled() {
+        List<Long> ids = notifySettingService.list(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<UserNotifySetting>()
+                        .eq(UserNotifySetting::getSystemNotify, 1))
+                .stream().map(UserNotifySetting::getUserId).collect(Collectors.toList());
+        return Result.success(ids);
     }
 }

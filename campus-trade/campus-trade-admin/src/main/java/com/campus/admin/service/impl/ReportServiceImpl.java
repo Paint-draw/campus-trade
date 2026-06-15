@@ -95,11 +95,11 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
     }
 
     @Override
-    public PageResult<ReportVO> getPendingReports(Integer page, Integer size, Integer targetType) {
+    public PageResult<ReportVO> getPendingReports(Integer page, Integer size, Integer targetType, Integer status) {
         Page<Report> pg = page(new Page<>(page, size),
                 new LambdaQueryWrapper<Report>()
                         .eq(targetType != null, Report::getTargetType, targetType)
-                        .eq(Report::getStatus, 0)
+                        .eq(status != null, Report::getStatus, status)
                         .orderByAsc(Report::getCreateTime));
         return PageResult.of(pg.getCurrent(), pg.getSize(), pg.getTotal(),
                 pg.getRecords().stream().map(this::toVO).collect(Collectors.toList()));

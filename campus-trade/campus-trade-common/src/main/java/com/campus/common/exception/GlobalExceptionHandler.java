@@ -9,6 +9,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -45,7 +48,16 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public Result<Void> handleException(Exception e) {
+    public Object handleException(Exception e, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String path = request.getRequestURI();
+        // SockJS 传输使用 application/javascript，Spring MVC 无法序列化 JSON 到该类型
+        // 直接返回纯文本避免 HttpMessageNotWritableException
+        if (path != null && (path.contains("/ws") || path.contains("/sockjs"))) {
+            log.warn("SockJS 异常: path={}, error={}", path, e.getMessage());
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("error");
+            return null;
+        }
         log.error("系统异常: ", e);
         return Result.fail(ResultCode.SERVER_ERROR);
     }

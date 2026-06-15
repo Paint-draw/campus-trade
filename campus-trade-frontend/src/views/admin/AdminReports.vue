@@ -9,11 +9,17 @@
         <el-option label="评论" :value="2" />
         <el-option label="用户" :value="3" />
       </el-select>
+      <el-select v-model="filterStatus" placeholder="处理状态" clearable @change="fetchList" style="width:130px">
+        <el-option label="全部状态" :value="undefined" />
+        <el-option label="待处理" :value="0" />
+        <el-option label="已处理" :value="1" />
+        <el-option label="已驳回" :value="2" />
+      </el-select>
     </div>
 
     <el-empty v-if="!loading && list.length === 0" description="暂无举报" :image-size="60" />
 
-    <div v-for="r in list" :key="r.id" class="report-card" @click="openDetail(r)">
+    <div v-for="r in list" :key="r.id" class="report-card" :class="{ 'is-done': r.status !== 0 }" @click="r.status === 0 && openDetail(r)">
       <div class="report-top">
         <span class="report-type" :class="'type-' + r.targetType">{{ r.targetTypeDesc }}</span>
         <span class="report-reason">{{ r.reasonContent }}</span>
@@ -25,7 +31,7 @@
       <div class="report-bot">
         <span class="report-time">{{ r.createTime }}</span>
         <span v-if="r.status === 0" class="handle-hint">点击处理 →</span>
-        <span v-else class="handle-result">{{ r.handleActionDesc }} · {{ r.handledAt }}</span>
+        <span v-else class="handle-result">{{ r.handleActionDesc }} · {{ r.handleResult || '' }} · {{ r.handledAt }}</span>
       </div>
     </div>
 
@@ -74,6 +80,7 @@ import request from '@/utils/request'
 const loading = ref(false); const submitting = ref(false)
 const list = ref<any[]>([]); const total = ref(0); const page = ref(1); const size = 10
 const targetType = ref<number | undefined>(undefined)
+const filterStatus = ref<number | undefined>(undefined)
 
 const dialogVisible = ref(false); const currentReport = ref<any>(null)
 const handleAction = ref(1); const handleResult = ref('')
@@ -81,7 +88,7 @@ const handleAction = ref(1); const handleResult = ref('')
 const fetchList = async () => {
   loading.value = true
   try {
-    const res = await request.get('/admin/reports', { params: { page: page.value, size: size.value, targetType: targetType.value } })
+    const res = await request.get('/admin/reports', { params: { page: page.value, size: size.value, targetType: targetType.value, status: filterStatus.value } })
     list.value = res.records; total.value = res.total
   } finally { loading.value = false }
 }
@@ -121,6 +128,8 @@ onMounted(fetchList)
   transition: box-shadow var(--transition-fast);
 }
 .report-card:hover { box-shadow: var(--shadow-card-hover); }
+.report-card.is-done { opacity: 0.7; cursor: default; }
+.report-card.is-done:hover { box-shadow: var(--shadow-card); }
 
 .report-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .report-type { font-size: 10px; padding: 2px 10px; border-radius: var(--radius-full); font-weight: 600; color: #FFF; }

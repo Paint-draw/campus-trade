@@ -37,6 +37,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     private final StringRedisTemplate redisTemplate;
     private final OSS ossClient;
+    private final com.campus.user.service.UserNotifySettingService notifySettingService;
 
     @Value("${jwt.secret}")
     private String jwtSecret;
@@ -85,7 +86,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             setting.setCommentLikeNotify(1);
             setting.setOrderNotify(1);
             setting.setSystemNotify(1);
-            // 直接通过baseMapper方式保存，避免循环依赖
+            notifySettingService.save(setting);
         } catch (Exception e) {
             log.warn("初始化通知设置失败: {}", e.getMessage());
         }
