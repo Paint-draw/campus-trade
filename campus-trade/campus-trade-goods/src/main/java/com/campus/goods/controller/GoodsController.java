@@ -155,4 +155,11 @@ public class GoodsController {
     public Result<Long> count() {
         return Result.success(goodsService.count());
     }
+
+    @ApiOperation("同步库存到数据库（内部调用）")
+    @PutMapping("/{goodsId}/sync-stock")
+    public Result<Void> syncStock(@PathVariable Long goodsId) {
+        goodsStockService.syncStockToDb(goodsId);
+        return Result.success();
+    }
 }

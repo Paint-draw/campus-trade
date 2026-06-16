@@ -59,6 +59,10 @@ export const goodsApi = {
   unlikeComment: (commentId: string | number) =>
     request.delete<any, null>(`/goods/comment/${commentId}/like`),
 
+  // 删除评论（卖家/评论者可删，父评论级联删子回复）
+  deleteComment: (commentId: string | number) =>
+    request.delete<any, null>(`/goods/comment/${commentId}`),
+
   // ========== 收藏相关 ==========
 
   // 收藏商品

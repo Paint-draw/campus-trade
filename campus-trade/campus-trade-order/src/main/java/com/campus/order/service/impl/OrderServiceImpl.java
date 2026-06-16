@@ -38,6 +38,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final GoodsFeignClient goodsFeignClient;
     private final OrderMessageProducer messageProducer;
     private final com.campus.order.service.SeckillService seckillService;
+    private final com.campus.order.feign.UserFeignClient userFeignClient;
 
     private static final String[] STATUS_DESC = {
             "待确认", "待付款", "待收货", "已完成", "已取消"
@@ -171,23 +172,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setStatus(4);
         updateById(order);
 
-        // 释放秒杀预扣，允许用户再次购买
+        // 释放秒杀预扣（解锁用户+归还库存）
         try { seckillService.releaseSeckill(userId, order.getGoodsId()); } catch (Exception e) { log.error("释放秒杀锁失败", e); }
+        // 同步库存到MySQL
+        try { goodsFeignClient.syncStock(order.getGoodsId()); } catch (Exception e) { log.error("同步库存失败", e); }
+        log.info("订单已取消，库存已回滚: {}", order.getOrderNo());
 
-        // 回滚库存（通过MQ异步处理）
-        try {
-            Map<String, Object> rollbackMessage = new java.util.HashMap<>();
-            rollbackMessage.put("goodsId", order.getGoodsId());
-            rollbackMessage.put("orderId", order.getId());
-            rollbackMessage.put("quantity", 1);
-            rollbackMessage.put("type", "rollback");
-            goodsFeignClient.rollbackStock(rollbackMessage);
-            log.info("发送库存回滚消息: goodsId={}, orderId={}", order.getGoodsId(), order.getId());
-        } catch (Exception e) {
-            log.error("发送库存回滚消息失败: orderId={}", order.getId(), e);
-            // 不影响取消订单的主流程
-        }
-        
         // 使用事务同步机制，确保事务提交后才发送MQ消息
         final Order finalOrder = order;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -223,8 +213,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         order.setStatus(3);
         updateById(order);
-        // 订单完成，释放秒杀锁，允许用户再次购买
-        try { seckillService.releaseSeckill(buyerId, order.getGoodsId()); } catch (Exception e) { log.error("释放秒杀锁失败", e); }
+        // 标记商品已售出 + Redis售出数+1
+        try { goodsFeignClient.markSold(order.getGoodsId()); } catch (Exception e) { log.error("标记售出失败", e); }
+        // 订单完成，只删除用户锁（不归还库存！归还只在取消订单时做）
+        try { seckillService.deleteUserLock(buyerId, order.getGoodsId()); } catch (Exception e) { log.error("释放锁失败", e); }
         log.info("买家确认收货，订单完成: {}", order.getOrderNo());
     }
 
@@ -266,6 +258,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (order.getStatus() != null && order.getStatus() < STATUS_DESC.length) {
             vo.setStatusDesc(STATUS_DESC[order.getStatus()]);
         }
+        // 获取买家昵称
+        try {
+            var res = userFeignClient.getUserInfo(order.getBuyerId());
+            if (res != null && res.getData() != null) {
+                vo.setBuyerName((String) res.getData().get("nickname"));
+            }
+        } catch (Exception e) { /* ignore */ }
         return vo;
     }
 }

@@ -10,6 +10,7 @@ public class OrderVO {
     private Long id;
     private String orderNo;
     private Long buyerId;
+    private String buyerName;
     private Long sellerId;
     private Long goodsId;
     private String goodsTitle;

@@ -1,6 +1,7 @@
 package com.campus.goods.task;
 
 import com.campus.common.constant.CommonConstants;
+import com.campus.goods.mapper.GoodsCommentMapper;
 import com.campus.goods.mapper.GoodsMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ public class ViewCountSyncTask {
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final GoodsMapper goodsMapper;
+    private final GoodsCommentMapper commentMapper;
 
     /** 每 5 分钟同步浏览量 */
     @Scheduled(fixedDelay = 300_000)
@@ -70,5 +72,53 @@ public class ViewCountSyncTask {
             }
         }
         if (count > 0) log.info("[售出同步] 完成, 共同步 {} 个商品售出数", count);
+    }
+
+    /** 每 5 分钟同步评论点赞数 */
+    @Scheduled(fixedDelay = 300_000)
+    public void syncCommentLikes() {
+        Set<String> keys = redisTemplate.keys(CommonConstants.COMMENT_LIKE_COUNT_KEY + "*");
+        if (keys == null || keys.isEmpty()) return;
+
+        int count = 0;
+        for (String key : keys) {
+            try {
+                String commentIdStr = key.replace(CommonConstants.COMMENT_LIKE_COUNT_KEY, "");
+                Long commentId = Long.parseLong(commentIdStr);
+                Object val = redisTemplate.opsForValue().get(key);
+                if (val != null) {
+                    int likes = Integer.parseInt(val.toString());
+                    commentMapper.syncLikeCount(commentId, likes);
+                    count++;
+                }
+            } catch (Exception e) {
+                log.warn("[评论点赞同步] 失败: key={}, error={}", key, e.getMessage());
+            }
+        }
+        if (count > 0) log.info("[评论点赞同步] 完成, 共同步 {} 条评论点赞数", count);
+    }
+
+    /** 每 5 分钟同步评论回复数 */
+    @Scheduled(fixedDelay = 300_000)
+    public void syncCommentReplies() {
+        Set<String> keys = redisTemplate.keys("comment:reply:count:*");
+        if (keys == null || keys.isEmpty()) return;
+
+        int count = 0;
+        for (String key : keys) {
+            try {
+                String commentIdStr = key.replace("comment:reply:count:", "");
+                Long commentId = Long.parseLong(commentIdStr);
+                Object val = redisTemplate.opsForValue().get(key);
+                if (val != null) {
+                    int replies = Integer.parseInt(val.toString());
+                    commentMapper.syncReplyCount(commentId, replies);
+                    count++;
+                }
+            } catch (Exception e) {
+                log.warn("[评论回复同步] 失败: key={}, error={}", key, e.getMessage());
+            }
+        }
+        if (count > 0) log.info("[评论回复同步] 完成, 共同步 {} 条评论回复数", count);
     }
 }

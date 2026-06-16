@@ -27,4 +27,10 @@ public interface GoodsFeignClient {
 
     @PostMapping("/stock/rollback")
     Result<Long> rollbackStock(@RequestBody Object message);
+
+    @PutMapping("/{goodsId}/admin-off")
+    Result<Void> offShelf(@PathVariable("goodsId") Long goodsId);
+
+    @PutMapping("/{goodsId}/sync-stock")
+    Result<Void> syncStock(@PathVariable("goodsId") Long goodsId);
 }

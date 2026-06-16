@@ -66,8 +66,9 @@ public class GoodsCommentServiceImpl extends ServiceImpl<GoodsCommentMapper, Goo
             comment.setParentId(dto.getParentId());
             replyToUserId = dto.getReplyToUserId() != null ? dto.getReplyToUserId() : parent.getUserId();
             comment.setReplyToUserId(replyToUserId);
-            // 增加父评论的回复数
-            baseMapper.incrementReplyCount(dto.getParentId());
+            // Redis 增加父评论回复数
+            String replyCountKey = "comment:reply:count:" + dto.getParentId();
+            redisTemplate.opsForValue().increment(replyCountKey);
         }
 
         save(comment);
@@ -192,13 +193,47 @@ public class GoodsCommentServiceImpl extends ServiceImpl<GoodsCommentMapper, Goo
         return comment != null ? comment.getLikeCount() : 0;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteComment(Long userId, Long commentId) {
+        GoodsComment comment = getById(commentId);
+        if (comment == null) throw new BusinessException(ResultCode.COMMENT_NOT_FOUND);
+
+        // 验证权限：评论者本人 或 商品卖家
+        Goods goods = goodsService.getById(comment.getGoodsId());
+        if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
+        boolean isAuthor = comment.getUserId().equals(userId);
+        boolean isSeller = goods.getUserId().equals(userId);
+        if (!isAuthor && !isSeller) throw new BusinessException(400, "无权删除此评论");
+
+        // 如果是父评论（无parentId），级联软删所有子回复
+        if (comment.getParentId() == null) {
+            java.util.List<GoodsComment> replies = list(
+                    new LambdaQueryWrapper<GoodsComment>()
+                            .eq(GoodsComment::getParentId, commentId));
+            for (GoodsComment reply : replies) {
+                removeById(reply.getId()); // @TableLogic 自动软删
+            }
+        }
+        removeById(commentId);
+        log.info("[评论] 用户{}删除评论#{}, 级联删除{}条回复",
+                userId, commentId, comment.getParentId() == null ? "含子回复" : "无");
+    }
+
     private CommentVO toVO(GoodsComment comment, Long currentUserId) {
         CommentVO vo = new CommentVO();
         vo.setId(comment.getId());
         vo.setGoodsId(comment.getGoodsId());
         vo.setUserId(comment.getUserId());
         vo.setContent(comment.getContent());
-        vo.setReplyCount(comment.getReplyCount());
+        // 从Redis获取实时回复数
+        String replyCountKey = "comment:reply:count:" + comment.getId();
+        Object replyCached = redisTemplate.opsForValue().get(replyCountKey);
+        if (replyCached != null) {
+            vo.setReplyCount(Integer.valueOf(replyCached.toString()));
+        } else {
+            vo.setReplyCount(comment.getReplyCount() != null ? comment.getReplyCount() : 0);
+        }
         vo.setCreateTime(comment.getCreateTime());
         vo.setReplyToUserId(comment.getReplyToUserId());
 

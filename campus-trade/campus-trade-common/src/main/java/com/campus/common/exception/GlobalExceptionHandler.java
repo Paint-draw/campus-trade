@@ -54,8 +54,12 @@ public class GlobalExceptionHandler {
         // 直接返回纯文本避免 HttpMessageNotWritableException
         if (path != null && (path.contains("/ws") || path.contains("/sockjs"))) {
             log.warn("SockJS 异常: path={}, error={}", path, e.getMessage());
-            response.setContentType("text/plain;charset=UTF-8");
-            response.getWriter().write("error");
+            try {
+                response.setContentType("text/plain;charset=UTF-8");
+                response.getOutputStream().write("error".getBytes());
+            } catch (Exception ignored) {
+                // SockJS response already committed, can't write error
+            }
             return null;
         }
         log.error("系统异常: ", e);

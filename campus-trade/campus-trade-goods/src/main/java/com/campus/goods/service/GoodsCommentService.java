@@ -22,4 +22,7 @@ public interface GoodsCommentService extends IService<GoodsComment> {
 
     /** 获取评论点赞数 */
     Integer getCommentLikeCount(Long commentId);
+
+    /** 删除评论（卖家/评论者可删，父评论级联软删子回复） */
+    void deleteComment(Long userId, Long commentId);
 }

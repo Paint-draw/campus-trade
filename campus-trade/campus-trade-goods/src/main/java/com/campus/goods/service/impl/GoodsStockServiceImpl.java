@@ -100,10 +100,10 @@ public class GoodsStockServiceImpl implements GoodsStockService {
             String key = CommonConstants.STOCK_KEY_PREFIX + goodsId;
             String stock = stringRedisTemplate.opsForValue().get(key);
             if (stock == null) {
-                // Redis缺失时从MySQL加载并写回（同步扣减后MySQL已是最新值，安全）
+                // Redis缺失时从MySQL加载，用setIfAbsent避免覆盖正在扣减的值
                 Goods goods = goodsMapper.selectById(goodsId);
                 if (goods != null) {
-                    initStock(goodsId, goods.getStock());
+                    stringRedisTemplate.opsForValue().setIfAbsent(key, String.valueOf(goods.getStock()));
                     return goods.getStock();
                 }
                 return 0;

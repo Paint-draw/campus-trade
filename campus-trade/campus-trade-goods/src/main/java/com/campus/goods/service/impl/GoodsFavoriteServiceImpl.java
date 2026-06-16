@@ -2,6 +2,7 @@ package com.campus.goods.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.campus.common.constant.CommonConstants;
@@ -49,29 +50,38 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
     @Transactional(rollbackFor = Exception.class)
     public void favorite(Long userId, Long goodsId) {
         Goods goods = goodsService.getById(goodsId);
-        if (goods == null) {
-            throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
-        }
+        if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
 
+        // 查有效收藏（deleted=0）
         GoodsFavorite exist = getOne(new LambdaQueryWrapper<GoodsFavorite>()
                 .eq(GoodsFavorite::getUserId, userId)
-                .eq(GoodsFavorite::getGoodsId, goodsId));
-        if (exist != null) {
-            throw new BusinessException(ResultCode.FAVORITE_ALREADY);
+                .eq(GoodsFavorite::getGoodsId, goodsId)
+                .eq(GoodsFavorite::getDeleted, 0)
+                .last("LIMIT 1"));
+        if (exist != null) throw new BusinessException(ResultCode.FAVORITE_ALREADY);
+
+        // 查软删记录（deleted=1），有则恢复
+        GoodsFavorite softDeleted = getOne(new LambdaQueryWrapper<GoodsFavorite>()
+                .eq(GoodsFavorite::getUserId, userId)
+                .eq(GoodsFavorite::getGoodsId, goodsId)
+                .eq(GoodsFavorite::getDeleted, 1)
+                .last("LIMIT 1"));
+        if (softDeleted != null) {
+            // 恢复软删记录
+            update(new LambdaUpdateWrapper<GoodsFavorite>()
+                    .eq(GoodsFavorite::getId, softDeleted.getId())
+                    .set(GoodsFavorite::getDeleted, 0));
+        } else {
+            GoodsFavorite favorite = new GoodsFavorite();
+            favorite.setUserId(userId);
+            favorite.setGoodsId(goodsId);
+            favorite.setDeleted(0);
+            save(favorite);
         }
 
-        GoodsFavorite favorite = new GoodsFavorite();
-        favorite.setUserId(userId);
-        favorite.setGoodsId(goodsId);
-        save(favorite);
-
-        // Redis收藏计数+1
-        String countKey = CommonConstants.FAVORITE_COUNT_KEY + goodsId;
-        redisTemplate.opsForValue().increment(countKey);
-        // 用户收藏列表缓存
-        String userFavKey = CommonConstants.USER_FAVORITE_KEY + userId;
-        redisTemplate.opsForSet().add(userFavKey, goodsId.toString());
-
+        // Redis
+        redisTemplate.opsForValue().increment(CommonConstants.FAVORITE_COUNT_KEY + goodsId);
+        redisTemplate.opsForSet().add(CommonConstants.USER_FAVORITE_KEY + userId, goodsId.toString());
         log.info("收藏成功: userId={}, goodsId={}", userId, goodsId);
     }
 
@@ -80,19 +90,18 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
     public void unfavorite(Long userId, Long goodsId) {
         GoodsFavorite exist = getOne(new LambdaQueryWrapper<GoodsFavorite>()
                 .eq(GoodsFavorite::getUserId, userId)
-                .eq(GoodsFavorite::getGoodsId, goodsId));
-        if (exist == null) {
-            throw new BusinessException(ResultCode.FAVORITE_NOT_EXIST);
-        }
-        removeById(exist.getId());
+                .eq(GoodsFavorite::getGoodsId, goodsId)
+                .eq(GoodsFavorite::getDeleted, 0));
+        if (exist == null) throw new BusinessException(ResultCode.FAVORITE_NOT_EXIST);
 
-        // Redis收藏计数-1
-        String countKey = CommonConstants.FAVORITE_COUNT_KEY + goodsId;
-        redisTemplate.opsForValue().decrement(countKey);
-        // 从用户收藏列表移除
-        String userFavKey = CommonConstants.USER_FAVORITE_KEY + userId;
-        redisTemplate.opsForSet().remove(userFavKey, goodsId.toString());
+        // 手动设 deleted=1，不经过 @TableLogic
+        update(new LambdaUpdateWrapper<GoodsFavorite>()
+                .eq(GoodsFavorite::getId, exist.getId())
+                .set(GoodsFavorite::getDeleted, 1));
 
+        // Redis
+        redisTemplate.opsForValue().decrement(CommonConstants.FAVORITE_COUNT_KEY + goodsId);
+        redisTemplate.opsForSet().remove(CommonConstants.USER_FAVORITE_KEY + userId, goodsId.toString());
         log.info("取消收藏: userId={}, goodsId={}", userId, goodsId);
     }
 
@@ -101,13 +110,13 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
         // 先查Redis
         String userFavKey = CommonConstants.USER_FAVORITE_KEY + userId;
         Boolean cached = redisTemplate.opsForSet().isMember(userFavKey, goodsId.toString());
-        if (Boolean.TRUE.equals(cached) && redisTemplate.opsForSet().size(userFavKey) > 0) {
-            return true;
-        }
-        // 回源MySQL
+        if (Boolean.TRUE.equals(cached) && redisTemplate.opsForSet().size(userFavKey) > 0) return true;
+
+        // 回源MySQL（仅查deleted=0）
         long count = count(new LambdaQueryWrapper<GoodsFavorite>()
                 .eq(GoodsFavorite::getUserId, userId)
-                .eq(GoodsFavorite::getGoodsId, goodsId));
+                .eq(GoodsFavorite::getGoodsId, goodsId)
+                .eq(GoodsFavorite::getDeleted, 0));
         return count > 0;
     }
 
@@ -116,18 +125,17 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
         Page<GoodsFavorite> p = page(new Page<>(page, size),
                 new LambdaQueryWrapper<GoodsFavorite>()
                         .eq(GoodsFavorite::getUserId, userId)
+                        .eq(GoodsFavorite::getDeleted, 0)
                         .orderByDesc(GoodsFavorite::getCreateTime));
 
         if (p.getRecords().isEmpty()) {
             return PageResult.of(p.getCurrent(), p.getSize(), p.getTotal(), Collections.emptyList());
         }
 
-        // 批量加载商品信息
         List<Long> goodsIds = p.getRecords().stream()
                 .map(GoodsFavorite::getGoodsId).distinct().collect(Collectors.toList());
         List<Goods> goodsList = goodsService.listByIds(goodsIds);
-        Map<Long, Goods> goodsMap = goodsList.stream()
-                .collect(Collectors.toMap(Goods::getId, g -> g));
+        Map<Long, Goods> goodsMap = goodsList.stream().collect(Collectors.toMap(Goods::getId, g -> g));
 
         List<GoodsVO> records = p.getRecords().stream()
                 .filter(f -> goodsMap.containsKey(f.getGoodsId()))
@@ -139,14 +147,13 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
 
     @Override
     public Long getFavoriteCount(Long goodsId) {
-        // 先查Redis
         String countKey = CommonConstants.FAVORITE_COUNT_KEY + goodsId;
         Object cached = redisTemplate.opsForValue().get(countKey);
-        if (cached != null) {
-            return Long.valueOf(cached.toString());
-        }
+        if (cached != null) return Long.valueOf(cached.toString());
+
         long count = count(new LambdaQueryWrapper<GoodsFavorite>()
-                .eq(GoodsFavorite::getGoodsId, goodsId));
+                .eq(GoodsFavorite::getGoodsId, goodsId)
+                .eq(GoodsFavorite::getDeleted, 0));
         redisTemplate.opsForValue().set(countKey, count);
         return count;
     }
@@ -181,7 +188,6 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
         } catch (Exception e) {
             log.error("获取卖家信息失败: userId={}", goods.getUserId(), e);
         }
-
         return vo;
     }
 }

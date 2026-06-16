@@ -202,6 +202,8 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         Goods goods = getById(goodsId);
         if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
         if (!goods.getUserId().equals(userId)) throw new BusinessException(ResultCode.GOODS_OWNER_NOT_MATCH);
+        Integer stock = goodsStockService.getStock(goodsId);
+        if (stock == null || stock <= 0) throw new BusinessException(400, "库存为0，无法上架。请先补充库存");
         goods.setStatus(1);
         updateById(goods);
     }
@@ -211,11 +213,19 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     public void markSold(Long goodsId) {
         Goods goods = getById(goodsId);
         if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
-        goods.setStatus(2);
-        updateById(goods);
         // Redis 售出数 +1
         String soldKey = CommonConstants.SOLD_COUNT_KEY + goodsId;
         redisTemplate.opsForValue().increment(soldKey);
+        // 检查剩余库存，为0则下架
+        Integer stock = goodsStockService.getStock(goodsId);
+        if (stock != null && stock <= 0) {
+            goods.setStatus(0); // 库存归零 → 下架
+        } else {
+            goods.setStatus(1); // 还有库存则保持在售
+        }
+        updateById(goods);
+        // 同步库存到MySQL
+        try { goodsStockService.syncStockToDb(goodsId); } catch (Exception e) { log.error("同步库存失败", e); }
     }
 
     @Override

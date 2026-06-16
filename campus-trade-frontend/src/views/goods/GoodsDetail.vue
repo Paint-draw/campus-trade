@@ -153,6 +153,7 @@
                 <span @click="handleToggleCommentLike(c)" :class="{ liked: c.isLiked }">👍 {{ c.likeCount || 0 }}</span>
                 <span @click="toggleReplyExpand(c)">💬 回复<span v-if="c.replyCount">({{ c.replyCount }})</span></span>
                 <span @click.stop="openCommentReport(c)">🚩 举报</span>
+                <span v-if="canDeleteComment(c)" class="del-btn" @click.stop="handleDeleteComment(c)">🗑️ 删除</span>
               </div>
 
               <!-- 子回复 -->
@@ -166,6 +167,7 @@
                     <span class="reply-time-sm">{{ r.createTime }}</span>
                     <span @click="handleToggleCommentLike(r)" :class="{ liked: r.isLiked }">👍 {{ r.likeCount || 0 }}</span>
                     <span @click="setReplyTarget(c, r)">回复</span>
+                    <span v-if="canDeleteComment(r)" class="del-btn" @click="handleDeleteComment(r)">🗑️</span>
                   </div>
                 </div>
                 <div class="reply-input-row">
@@ -418,8 +420,9 @@ const handleBuy = async () => {
   try {
     await ElMessageBox.confirm(`确认购买「${goods.value?.title}」？价格：¥${goods.value?.price}`, '确认购买', { confirmButtonText: '确认下单', type: 'warning' })
     buying.value = true
-    const orderNo = await orderApi.create({ goodsId: goods.value!.id })
-    ElMessage.success('下单成功！订单号：' + orderNo); router.push('/order')
+    const res = await orderApi.create({ goodsId: goods.value!.id })
+    ElMessage.success((res && res.message) || '下单成功，订单处理中')
+    setTimeout(() => router.push('/order'), 500)
   } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '下单失败') } finally { buying.value = false }
 }
 
@@ -429,6 +432,21 @@ const handleContact = async () => {
   const sessionId = ids.join('_')
   await messageApi.send({ receiverId: goods.value!.userId, content: `您好，我对您发布的「${goods.value?.title}」感兴趣，请问还在吗？`, goodsId: goods.value!.id })
   router.push(`/message/${sessionId}`)
+}
+
+const canDeleteComment = (c: CommentVO) => {
+  if (!userStore.isLogin) return false
+  // 评论者本人 或 商品卖家
+  return c.userId === userStore.userInfo?.id || isOwner.value
+}
+
+const handleDeleteComment = async (c: CommentVO) => {
+  try {
+    await ElMessageBox.confirm('确认删除此评论？若为父评论，所有子回复将一并删除。', '删除评论', { type: 'warning' })
+    await goodsApi.deleteComment(c.id)
+    ElMessage.success('已删除')
+    fetchComments()
+  } catch { /* cancel */ }
 }
 
 const copyShareLink = () => {
@@ -824,6 +842,7 @@ onMounted(fetchGoods)
 .comment-acts span { font-size: 12px; color: var(--text-tertiary); cursor: pointer; transition: color var(--transition-fast); }
 .comment-acts span:hover { color: var(--color-primary); }
 .comment-acts span.liked { color: var(--color-primary); font-weight: 600; }
+.comment-acts .del-btn:hover { color: var(--color-danger); }
 
 /* Replies */
 .replies { margin-top: 10px; padding: 10px 14px; background: var(--bg-page); border-radius: var(--radius-md); }

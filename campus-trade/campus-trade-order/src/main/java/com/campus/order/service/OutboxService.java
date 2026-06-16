@@ -46,7 +46,7 @@ public class OutboxService extends ServiceImpl<OutboxMessageMapper, OutboxMessag
         catch (Exception e) { msg.setPayload(payload.toString()); }
         msg.setStatus(0);
         msg.setRetryCount(0);
-        msg.setNextRetryTime(LocalDateTime.now().plusSeconds(5));
+        msg.setNextRetryTime(LocalDateTime.now().plusSeconds(2));
         save(msg);
     }
 
@@ -71,10 +71,13 @@ public class OutboxService extends ServiceImpl<OutboxMessageMapper, OutboxMessag
                     processSeckillOrder(msg);
                     count++;
                 } else if ("ORDER_NOTIFY".equals(msg.getMessageType())) {
-                    rabbitTemplate.convertAndSend(
-                            CommonConstants.ORDER_EXCHANGE,
+                    // 发送原始JSON字节 + Content-Type，消费者自动反序列化为Map
+                    byte[] raw = msg.getPayload().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    org.springframework.amqp.core.MessageProperties props = new org.springframework.amqp.core.MessageProperties();
+                    props.setContentType("application/json");
+                    rabbitTemplate.send(CommonConstants.ORDER_EXCHANGE,
                             CommonConstants.ORDER_CREATE_KEY,
-                            msg.getPayload());
+                            new org.springframework.amqp.core.Message(raw, props));
                     count++;
                 }
                 msg.setStatus(1);
@@ -119,6 +122,20 @@ public class OutboxService extends ServiceImpl<OutboxMessageMapper, OutboxMessag
         order.setStatus(0); // 待确认
         orderMapper.insert(order);
 
+        // 同步库存到MySQL
+        try { goodsFeignClient.syncStock(goodsId); } catch (Exception e) { log.error("同步库存失败", e); }
+
+        // 库存归零则自动下架商品
+        Object remaining = data.get("remaining");
+        if (remaining != null && Integer.parseInt(remaining.toString()) <= 0) {
+            try {
+                goodsFeignClient.offShelf(goodsId);
+                log.info("[Outbox] 库存归零，自动下架: goodsId={}", goodsId);
+            } catch (Exception e) {
+                log.error("[Outbox] 自动下架失败: goodsId={}", goodsId, e);
+            }
+        }
+
         // 发通知MQ
         Map<String, Object> notifyPayload = new HashMap<>();
         notifyPayload.put("buyerId", userId);
@@ -127,6 +144,6 @@ public class OutboxService extends ServiceImpl<OutboxMessageMapper, OutboxMessag
         notifyPayload.put("orderNo", order.getOrderNo());
         savePending(order.getOrderNo(), "ORDER_NOTIFY", notifyPayload);
 
-        log.info("[Outbox] 秒杀订单创建: orderNo={}", order.getOrderNo());
+        log.info("[Outbox] 订单创建: orderNo={}", order.getOrderNo());
     }
 }

@@ -56,4 +56,13 @@ public class CommentController {
         commentService.unlikeComment(userId, commentId);
         return Result.success();
     }
+
+    @ApiOperation("删除评论（卖家/评论者本人可删，父评论级联删除子回复）")
+    @DeleteMapping("/{commentId}")
+    public Result<Void> deleteComment(
+            @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
+            @PathVariable Long commentId) {
+        commentService.deleteComment(userId, commentId);
+        return Result.success();
+    }
 }

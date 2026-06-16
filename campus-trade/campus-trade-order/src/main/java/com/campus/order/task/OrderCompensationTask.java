@@ -3,6 +3,7 @@ package com.campus.order.task;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.common.constant.CommonConstants;
 import com.campus.order.entity.Order;
+import com.campus.order.feign.GoodsFeignClient;
 import com.campus.order.mapper.OrderMapper;
 import com.campus.order.service.OutboxService;
 import com.campus.order.service.SeckillService;
@@ -25,9 +26,10 @@ public class OrderCompensationTask {
     private final OutboxService outboxService;
     private final OrderMapper orderMapper;
     private final SeckillService seckillService;
+    private final GoodsFeignClient goodsFeignClient;
 
-    /** 每10秒处理outbox消息（创建订单/发MQ通知） */
-    @Scheduled(fixedDelay = 10_000)
+    /** 每3秒处理outbox消息（创建订单/发MQ通知） */
+    @Scheduled(fixedDelay = 3_000)
     public void processOutbox() {
         int count = outboxService.processPending();
         if (count > 0) log.info("[补偿] 处理outbox: {}条", count);
@@ -47,6 +49,8 @@ public class OrderCompensationTask {
                 orderMapper.updateById(order);
                 // 释放Redis预扣库存
                 seckillService.releaseSeckill(order.getBuyerId(), order.getGoodsId());
+                // 同步库存到MySQL
+                try { goodsFeignClient.syncStock(order.getGoodsId()); } catch (Exception e) { log.error("同步库存失败", e); }
                 log.info("[补偿] 超时取消: orderNo={}", order.getOrderNo());
             } catch (Exception e) {
                 log.error("[补偿] 取消失败: orderNo={}", order.getOrderNo(), e);

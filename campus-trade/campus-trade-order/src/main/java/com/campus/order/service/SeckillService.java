@@ -44,6 +44,8 @@ public class SeckillService {
                 String.valueOf(System.currentTimeMillis()));
 
         Long result = parseLong(raw);
+        log.info("[秒杀] userId={}, goodsId={}, stockKey={}, result={}, raw={}", userId, goodsId, stockKey, result, raw);
+        if (result == null) log.error("[秒杀] Lua返回null，可能是Redis连接问题或stockKey不存在: stockKey={}", stockKey);
         return result;
     }
 
@@ -52,7 +54,14 @@ public class SeckillService {
         try { return Long.parseLong(s.trim()); } catch (NumberFormatException e) { return null; }
     }
 
-    /** 释放秒杀预扣（取消时调用） */
+    /** 仅删除用户锁（订单完成时调用，不归还库存） */
+    public void deleteUserLock(Long userId, Long goodsId) {
+        String userKey = "seckill:user:" + goodsId + ":" + userId;
+        seckillRedisTemplate.delete(userKey);
+        log.info("[秒杀] 删除用户锁: userId={}, goodsId={}", userId, goodsId);
+    }
+
+    /** 释放秒杀预扣（取消订单时调用，归还库存+删锁） */
     public Long releaseSeckill(Long userId, Long goodsId) {
         String stockKey = CommonConstants.STOCK_KEY_PREFIX + goodsId;
         String userKey = "seckill:user:" + goodsId + ":" + userId;
