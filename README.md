@@ -151,7 +151,7 @@ Campus-Trade/
 
 #### 1. 克隆项目
 ```bash
-git clone https://github.com/yourusername/Campus-Trade.git
+git clone https://gitee.com/paint-draw/campus-trade.git
 cd Campus-Trade
 ```
 
@@ -260,7 +260,7 @@ npm run dev
 - 关键词高亮
 - 多条件筛选（价格、成色、分类）
 - 分页排序
-- 数据一致性保证（双写模式 MQ + Canal）
+- 数据同步 - MQ 异步同步商品数据到 Elasticsearch
 
 ### 6. 订单模块
 - 创建订单
@@ -298,41 +298,41 @@ npm run dev
 系统采用分库设计，5 个数据库共 17 张表：
 
 ### campus_user（用户库）
-| 表名 | 说明 | 状态 |
-|------|------|------|
-| `tb_user` | 用户表 | 原有 |
-| `tb_user_follow` | 用户关注关系表 | 新增 |
-| `tb_user_notify_setting` | 用户通知偏好设置表 | 新增 |
+| 表名 | 说明 |
+|------|------|
+| `tb_user` | 用户表 |
+| `tb_user_follow` | 用户关注关系表 |
+| `tb_user_notify_setting` | 用户通知偏好设置表 |
 
 ### campus_goods（商品库）
-| 表名 | 说明 | 状态 |
-|------|------|------|
-| `tb_goods` | 商品表（新增 favorite_count, sold_count 字段） | 扩展 |
-| `tb_category` | 商品分类表 | 原有 |
-| `tb_goods_comment` | 商品评论表（支持层级回复） | 新增 |
-| `tb_comment_like` | 评论点赞表 | 新增 |
-| `tb_goods_favorite` | 商品收藏表 | 新增 |
+| 表名 | 说明 |
+|------|------|
+| `tb_goods` | 商品表 |
+| `tb_category` | 商品分类表 |
+| `tb_goods_comment` | 商品评论表 |
+| `tb_comment_like` | 评论点赞表 |
+| `tb_goods_favorite` | 商品收藏表 |
 
 ### campus_order（订单库）
-| 表名 | 说明 | 状态 |
-|------|------|------|
-| `tb_order` | 订单表 | 原有 |
-| `tb_outbox` | 本地消息表（保证订单与通知原子性） | 新增 |
+| 表名 | 说明 |
+|------|------|
+| `tb_order` | 订单表 |
+| `tb_outbox` | 本地消息表 |
 
 ### campus_admin（管理员库）— 8086 端口
-| 表名 | 说明 | 状态 |
-|------|------|------|
-| `tb_report` | 举报记录表 | 使用中 |
-| `tb_report_reason` | 举报原因模板（14条预设） | 使用中 |
-| `tb_system_announcement` | 平台公告表 | 使用中 |
-| `tb_featured_goods` | 精选商品表 | 使用中 |
-| `tb_admin_operation_log` | 管理员操作日志表 | 使用中 |
+| 表名 | 说明 |
+|------|------|
+| `tb_report` | 举报记录表 |
+| `tb_report_reason` | 举报原因模板（14条预设） |
+| `tb_system_announcement` | 平台公告表 |
+| `tb_featured_goods` | 精选商品表 |
+| `tb_admin_operation_log` | 管理员操作日志表 |
 
 ### campus_message（消息库）
-| 表名 | 说明 | 状态 |
-|------|------|------|
-| `tb_message` | 聊天消息表 | 原有 |
-| `tb_notification` | 通知记录表（6种通知类型） | 新增 |
+| 表名 | 说明 |
+|------|------|
+| `tb_message` | 聊天消息表 |
+| `tb_notification` | 通知记录表 |
 
 > **设计说明**：所有表均使用雪花算法主键，支持逻辑删除（`deleted` 字段），关键查询字段均建立索引。
 
@@ -420,15 +420,6 @@ services:
       - "8848:8848"
 ```
 
-### 生产环境配置
-
-1. 使用 Nacos 配置中心统一管理配置（含共享配置）
-2. 敏感信息使用环境变量或密钥管理服务
-3. 配置日志收集和监控
-4. 启用 HTTPS 和 WSS（WebSocket Secure）
-5. 配置负载均衡（注意 WebSocket 长连接的 sticky session）
-6. 数据库主从分离
-
 ## 项目亮点
 
 ### 1. WebSocket 实时推送体系
@@ -453,28 +444,8 @@ services:
 
 ### 4. 搜索优化
 - **Elasticsearch**：高性能全文搜索
-- **数据同步**：双写模式（MQ + Canal）保证数据一致性
+- **数据同步**：MQ 异步消息同步 MySQL 商品数据到 Elasticsearch
 - **分词优化**：中文分词器支持
-
-## 常见问题
-
-### Q1: 启动时提示找不到 Nacos？
-A: 确保 Nacos 已启动，并检查 `application.yml` 中的 Nacos 地址配置。
-
-### Q2: Redis 连接失败？
-A: 检查 Redis 服务是否启动，以及配置文件中的连接信息是否正确。
-
-### Q3: 消息队列消息丢失？
-A: 项目已实现消息确认机制和重试机制，检查 RabbitMQ 配置和日志。
-
-### Q4: Elasticsearch 搜索无结果？
-A: 检查 ES 服务是否启动，以及商品数据是否已同步到 ES。
-
-### Q5: WebSocket 连接失败？
-A: 检查消息服务（8084）是否正常启动，确认前端 SockJS 连接地址是否为 `/api/message/ws`，网关是否已放行 WebSocket 请求。
-
-### Q6: WebSocket 推送收不到消息？
-A: 确认用户已登录（WebSocket 握手需携带有效 JWT Token），检查 `WebSocketAuthInterceptor` 认证日志。
 
 ## 开发规范
 
@@ -483,20 +454,3 @@ A: 确认用户已登录（WebSocket 握手需携带有效 JWT Token），检查
 - 异常统一由 `GlobalExceptionHandler` 处理
 - 状态码使用 `ResultCode` 枚举统一管理
 - 使用 Lombok + MyBatis-Plus 简化开发
-- 提交代码前运行代码格式化工具
-
-## 贡献指南
-
-欢迎提交 Issue 和 Pull Request！
-
-## 许可证
-
-MIT License
-
-## 联系方式
-
-如有问题，欢迎联系！
-
----
-
-如果这个项目对你有帮助，请给一个 Star 支持一下！

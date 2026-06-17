@@ -1,37 +1,42 @@
-# 数据库变更说明
+# 数据库初始化
+
+## 说明
+
+`sql/init/` 目录包含 5 个数据库的完整建表脚本，克隆项目后按序号执行即可。
 
 ## 执行顺序
 
-按以下顺序在对应的数据库上执行 SQL 脚本：
-
-### 第一步：campus_user 数据库
 ```bash
-mysql -h 192.168.62.134 -P 3307 -u root -p campus_user < 01_campus_user_new_tables.sql
-```
-- 新增 `tb_user_follow` 关注关系表
-- 新增 `tb_user_notify_setting` 通知偏好设置表
+# 1. 用户服务
+mysql -u root -p < sql/init/01_init_campus_user.sql
 
-### 第二步：campus_goods 数据库
-```bash
-mysql -h 192.168.62.134 -P 3307 -u root -p campus_goods < 02_campus_goods_new_tables.sql
-```
-- 修改 `tb_goods`：新增 `favorite_count`、`sold_count` 字段
-- 新增 `tb_goods_comment` 商品评论表
-- 新增 `tb_comment_like` 评论点赞表
-- 新增 `tb_goods_favorite` 商品收藏表
+# 2. 商品服务
+mysql -u root -p < sql/init/02_init_campus_goods.sql
 
-### 第三步：campus_message 数据库
-```bash
-mysql -h 192.168.62.134 -P 3307 -u root -p campus_message < 03_campus_message_new_tables.sql
-```
-- 新增 `tb_notification` 通知记录表
+# 3. 订单服务
+mysql -u root -p < sql/init/03_init_campus_order.sql
 
-## 变更后数据库表汇总
+# 4. 消息服务
+mysql -u root -p < sql/init/04_init_campus_message.sql
+
+# 5. 管理员服务
+mysql -u root -p < sql/init/05_init_campus_admin.sql
+```
+
+> 脚本包含 `CREATE DATABASE IF NOT EXISTS` 和 `USE` 语句，无需手动建库。
+
+## 数据库表总览
 
 | 数据库 | 表数 | 表名 |
-|--------|------|------|
-| campus_user | 3 | tb_user, tb_user_follow(new), tb_user_notify_setting(new) |
-| campus_goods | 5 | tb_goods(alter), tb_category, tb_goods_comment(new), tb_comment_like(new), tb_goods_favorite(new) |
-| campus_order | 1 | tb_order |
-| campus_message | 2 | tb_message, tb_notification(new) |
-| **合计** | **11** | |
+|---|---|---|
+| campus_user | 3 | tb_user, tb_user_follow, tb_user_notify_setting |
+| campus_goods | 5 | tb_category, tb_goods, tb_goods_comment, tb_comment_like, tb_goods_favorite |
+| campus_order | 2 | tb_order, tb_outbox |
+| campus_message | 2 | tb_message, tb_notification |
+| campus_admin | 5 | tb_report, tb_report_reason, tb_system_announcement, tb_featured_goods, tb_admin_operation_log |
+| **合计** | **17** | |
+
+## 预置数据
+
+- `tb_category` — 7 个商品分类
+- `tb_report_reason` — 14 条举报原因

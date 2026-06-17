@@ -96,9 +96,9 @@ coverage/
 # ========================================
 # 数据库相关文件
 # ========================================
-# 数据库备份文件（可选，根据需要决定是否忽略）
-*.sql
+# 排除数据库备份，保留 sql/init/ 下的初始化文件
 *.dump
+*.sql.bak
 
 # ========================================
 # 文档（可选，根据需要决定）
@@ -129,6 +129,26 @@ _site/
 gradle-app.setting
 !gradle-wrapper.jar
 
-# Docker（如果不需要提交Docker配置则取消注释）
-# .dockerignore
+# Docker
 # docker-compose.yml
+
+# AI 工具辅助文件
+.superpowers/
+.agents/
+skills-lock.json
+.claude/
+
+# IDE & 编辑器备份
+*.backup
+*.backup2
+*.backup[0-9]
+
+# 前端自动生成
+campus-trade-frontend/components.d.ts
+
+# 个人文档（不上传仓库）
+BACKEND_INTERVIEW_GUIDE.md
+CAMPUS_TRADE_ARCHITECTURE_GUIDE.md
+Prompts/
+docs/superpowers/
+nacos云配置文件/
