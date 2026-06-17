@@ -20,7 +20,7 @@ Campus-Trade 是一个基于微服务架构的大学生二手物品交易平台�
 - **实时消息通信** - RabbitMQ 实现异步消息处理和系统解耦
 - **高并发订单** - Redis Lua 原子预扣 + Outbox 异步落库，统一所有订单流程，防超卖
 - **管理员系统** - 独立管理后台，支持举报处理/公告发布/商品精选/数据概览
-- **前后端分离** - Vue 3 + TypeScript 现代化前端架构，全站温暖学者集市风格
+- **前后端分离** - Vue 3 + TypeScript 现代化前端架构
 - **对象存储** - 阿里云 OSS 存储商品图片/用户头像/举报举证，UUID 生成唯一文件名
 - **消息可靠性保证** - ConfirmCallback + 重试机制 + 死信队列
 
@@ -131,12 +131,6 @@ Campus-Trade/
 │   │   ├── stores/                   # 状态管理
 │   │   └── router/                   # 路由
 │   └── ...
-├── sql/                              # 数据库脚本
-│   ├── 01_campus_user_new_tables.sql
-│   ├── 02_campus_goods_new_tables.sql
-│   ├── 03_campus_message_new_tables.sql
-│   ├── 04_campus_order_outbox.sql
-│   └── 05_campus_admin_new_tables.sql
 └── README.md
 ```
 
@@ -170,7 +164,12 @@ CREATE DATABASE campus_order  DEFAULT CHARACTER SET utf8mb4;
 CREATE DATABASE campus_message DEFAULT CHARACTER SET utf8mb4;
 CREATE DATABASE campus_admin  DEFAULT CHARACTER SET utf8mb4;
 
--- 再依次执行 sql/ 目录下的增量SQL脚本
+-- 依次执行 sql/init/ 目录下的初始化脚本
+--   mysql -u root -p < sql/init/01_init_campus_user.sql
+--   mysql -u root -p < sql/init/02_init_campus_goods.sql
+--   mysql -u root -p < sql/init/03_init_campus_order.sql
+--   mysql -u root -p < sql/init/04_init_campus_message.sql
+--   mysql -u root -p < sql/init/05_init_campus_admin.sql
 ```
 
 #### 3. 配置环境变量
@@ -189,7 +188,7 @@ export ALIYUN_OSS_ACCESS_KEY_SECRET="your_access_key_secret"
 #### 4. 修改配置
 
 根据实际情况修改各服务的 `application.yml`:
-- MySQL 连接信息（4个数据库对应4个数据源）
+- MySQL 连接信息（5个数据库对应5个数据源）
 - Redis 连接信息
 - RabbitMQ 连接信息
 - Nacos 地址
@@ -328,7 +327,6 @@ npm run dev
 | `tb_system_announcement` | 平台公告表 | 使用中 |
 | `tb_featured_goods` | 精选商品表 | 使用中 |
 | `tb_admin_operation_log` | 管理员操作日志表 | 使用中 |
-| `tb_user_login_log` | 用户登录日志表 | 预留 |
 
 ### campus_message（消息库）
 | 表名 | 说明 | 状态 |

@@ -44,8 +44,7 @@ public class SeckillService {
                 String.valueOf(System.currentTimeMillis()));
 
         Long result = parseLong(raw);
-        log.info("[秒杀] userId={}, goodsId={}, stockKey={}, result={}, raw={}", userId, goodsId, stockKey, result, raw);
-        if (result == null) log.error("[秒杀] Lua返回null，可能是Redis连接问题或stockKey不存在: stockKey={}", stockKey);
+        if (result == null) log.error("[秒杀] Lua返回null: stockKey={}", stockKey);
         return result;
     }
 

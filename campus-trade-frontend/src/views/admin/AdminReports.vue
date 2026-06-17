@@ -57,7 +57,7 @@
         <el-radio-group v-model="handleAction" style="margin-top:8px">
           <el-radio :label="1" v-if="currentReport.targetType === 1">下架商品</el-radio>
           <el-radio :label="2" v-if="currentReport.targetType === 2">删除评论</el-radio>
-          <el-radio :label="3" v-if="currentReport.targetType === 3">封禁用户</el-radio>
+          <el-radio :label="3" v-if="currentReport.targetType === 3">警告用户（发送通知）</el-radio>
           <el-radio :label="4">驳回举报</el-radio>
         </el-radio-group>
         <div style="margin-top:12px">
@@ -95,7 +95,7 @@ const fetchList = async () => {
 
 const openDetail = (r: any) => {
   currentReport.value = r
-  handleAction.value = r.targetType === 1 ? 1 : r.targetType === 2 ? 2 : 3
+  handleAction.value = r.targetType === 1 ? 1 : r.targetType === 2 ? 2 : 4
   handleResult.value = ''
   dialogVisible.value = true
 }

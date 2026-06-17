@@ -57,6 +57,13 @@ public class CommentController {
         return Result.success();
     }
 
+    @ApiOperation("获取评论userId（内部调用，供admin服务获取被举报评论的作者）")
+    @GetMapping("/{commentId}/user-id")
+    public Result<Long> getCommentUserId(@PathVariable Long commentId) {
+        com.campus.goods.entity.GoodsComment c = commentService.getById(commentId);
+        return c != null ? Result.success(c.getUserId()) : Result.fail("评论不存在");
+    }
+
     @ApiOperation("删除评论（卖家/评论者本人可删，父评论级联删除子回复）")
     @DeleteMapping("/{commentId}")
     public Result<Void> deleteComment(

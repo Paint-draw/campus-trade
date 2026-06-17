@@ -1,9 +1,9 @@
 package com.campus.admin.feign;
 
+import com.campus.common.constant.CommonConstants;
 import com.campus.common.result.Result;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -28,4 +28,14 @@ public interface GoodsFeignClient {
 
     @PutMapping("/{goodsId}/admin-off")
     Result<Void> adminOffShelf(@PathVariable("goodsId") Long goodsId);
+
+    @PutMapping("/{goodsId}/sync-stock")
+    Result<Void> syncStock(@PathVariable("goodsId") Long goodsId);
+
+    @DeleteMapping("/comment/{commentId}")
+    Result<Void> deleteComment(@PathVariable("commentId") Long commentId,
+                               @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId);
+
+    @GetMapping("/comment/{commentId}/user-id")
+    Result<Long> getCommentUserId(@PathVariable("commentId") Long commentId);
 }

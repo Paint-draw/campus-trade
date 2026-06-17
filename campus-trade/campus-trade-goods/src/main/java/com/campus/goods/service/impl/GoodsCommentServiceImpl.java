@@ -199,12 +199,13 @@ public class GoodsCommentServiceImpl extends ServiceImpl<GoodsCommentMapper, Goo
         GoodsComment comment = getById(commentId);
         if (comment == null) throw new BusinessException(ResultCode.COMMENT_NOT_FOUND);
 
-        // 验证权限：评论者本人 或 商品卖家
+        // 验证权限：评论者本人 / 商品卖家 / 系统管理员(userId=0)
         Goods goods = goodsService.getById(comment.getGoodsId());
         if (goods == null) throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
         boolean isAuthor = comment.getUserId().equals(userId);
         boolean isSeller = goods.getUserId().equals(userId);
-        if (!isAuthor && !isSeller) throw new BusinessException(400, "无权删除此评论");
+        boolean isAdmin = userId != null && userId == 0L;
+        if (!isAuthor && !isSeller && !isAdmin) throw new BusinessException(400, "无权删除此评论");
 
         // 如果是父评论（无parentId），级联软删所有子回复
         if (comment.getParentId() == null) {
@@ -216,6 +217,13 @@ public class GoodsCommentServiceImpl extends ServiceImpl<GoodsCommentMapper, Goo
             }
         }
         removeById(commentId);
+        // 清理 Redis 点赞数据
+        try {
+            redisTemplate.delete(CommonConstants.COMMENT_LIKE_COUNT_KEY + commentId);
+            java.util.Set<String> likeKeys = redisTemplate.keys("comment:like:user:" + commentId + ":*");
+            if (likeKeys != null && !likeKeys.isEmpty()) redisTemplate.delete(likeKeys);
+            redisTemplate.delete("comment:reply:count:" + commentId);
+        } catch (Exception e) { log.warn("清理评论Redis缓存失败", e); }
         log.info("[评论] 用户{}删除评论#{}, 级联删除{}条回复",
                 userId, commentId, comment.getParentId() == null ? "含子回复" : "无");
     }

@@ -235,7 +235,7 @@
       </el-form>
       <template #footer>
         <el-button @click="reportVisible = false">取消</el-button>
-        <el-button type="primary" :loading="reportSubmitting" @click="submitReport">提交举报</el-button>
+        <el-button type="primary" :loading="reportSubmitting" :disabled="uploadingEvidence" @click="submitReport">提交举报</el-button>
       </template>
     </el-dialog>
   </div>
@@ -482,16 +482,19 @@ const openCommentReport = async (comment: CommentVO) => {
   reportForm.reasonType = undefined; reportForm.reasonDesc = ''; reportImages.value = []; reportImageUrls.value = []; reportVisible.value = true
 }
 
+const uploadingEvidence = ref(false)
+
 const uploadEvidence = async (options: any) => {
   const formData = new FormData()
   formData.append('file', options.file)
+  uploadingEvidence.value = true
   try {
     const res = await request.post('/report/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
-    reportImageUrls.value.push(res)
-    // 更新 el-upload 显示状态
-    (options.file as any).url = res
-  } catch { ElMessage.error('图片上传失败') }
-  options.onSuccess()
+    const url = typeof res === 'string' ? res : (res && res.data ? res.data : String(res))
+    reportImageUrls.value.push(url)
+    ;(options.file as any).url = url
+    options.onSuccess()
+  } catch { options.onError() } finally { uploadingEvidence.value = false }
 }
 
 const beforeUploadEvidence = (file: File) => {

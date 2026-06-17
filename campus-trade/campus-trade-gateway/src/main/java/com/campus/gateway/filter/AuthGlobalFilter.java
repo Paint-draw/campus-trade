@@ -66,7 +66,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
                 }
             }
         }
-        log.warn("[网关鉴权] 未匹配白名单，需要Token: path={}, cleanPath={}, whiteList={}", path, cleanPath, whiteList);
+        log.debug("[网关鉴权] 未匹配白名单，需要Token: path={}, cleanPath={}, whiteList={}", path, cleanPath, whiteList);
 
         // 获取 Token
         String token = request.getHeaders().getFirst(CommonConstants.TOKEN_HEADER);
@@ -93,7 +93,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             }
 
             // 调试日志：输出从token中解析的用户ID
-            log.info("[网关鉴权] 路径={}, userId={}, role={}", cleanPath, userId, role);
+            log.debug("[网关鉴权] 路径={}, userId={}, role={}", cleanPath, userId, role);
 
             // 将用户信息注入请求头，转发给下游服务
             ServerHttpRequest newRequest = request.mutate()

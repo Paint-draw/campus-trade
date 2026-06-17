@@ -9,6 +9,7 @@ import com.campus.admin.dto.ReportSubmitDTO;
 import com.campus.admin.entity.AdminOperationLog;
 import com.campus.admin.entity.Report;
 import com.campus.admin.entity.ReportReason;
+import com.campus.admin.feign.GoodsFeignClient;
 import com.campus.admin.feign.MessageFeignClient;
 import com.campus.admin.mapper.AdminOperationLogMapper;
 import com.campus.admin.mapper.ReportMapper;
@@ -17,6 +18,7 @@ import com.campus.admin.service.ReportService;
 import com.campus.admin.vo.ReportVO;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.PageResult;
+import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,7 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
     private final ReportReasonMapper reportReasonMapper;
     private final AdminOperationLogMapper operationLogMapper;
     private final MessageFeignClient messageFeignClient;
+    private final GoodsFeignClient goodsFeignClient;
 
     private static final Map<Integer, String> TARGET_TYPE_MAP = Map.of(
             1, "商品", 2, "评论", 3, "用户"
@@ -45,7 +48,7 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
             0, "待处理", 1, "已处理", 2, "已驳回"
     );
     private static final Map<Integer, String> ACTION_MAP = Map.of(
-            1, "下架商品", 2, "删除评论", 3, "封禁用户", 4, "驳回"
+            1, "下架商品", 2, "删除评论", 3, "警告用户", 4, "驳回"
     );
 
     @Override
@@ -64,8 +67,10 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
         Report report = BeanUtil.copyProperties(dto, Report.class);
         report.setReporterId(reporterId);
         report.setStatus(0);
+        log.info("[举报DTO] evidenceImages={}", dto.getEvidenceImages());
+        log.info("[举报Entity] evidenceImages={}", report.getEvidenceImages());
         save(report);
-        log.info("[举报] 用户{}举报了{}(id={}), 原因类型={}", reporterId, TARGET_TYPE_MAP.get(dto.getTargetType()), dto.getTargetId(), dto.getReasonType());
+        log.info("[举报] 用户{}举报了{}(id={}), 原因类型={}, 图片={}", reporterId, TARGET_TYPE_MAP.get(dto.getTargetType()), dto.getTargetId(), dto.getReasonType(), report.getEvidenceImages());
     }
 
     @Override
@@ -119,6 +124,25 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
         r.setHandledAt(LocalDateTime.now());
         updateById(r);
 
+        // 先解析被举报者userId（删除评论前必须获取，删完后@TableLogic过滤查不到）
+        Long targetUserId = resolveTargetUserId(r);
+
+        // 执行处理动作
+        if (dto.getHandleAction() == 1 && r.getTargetType() == 1) {
+            // 下架商品
+            try { goodsFeignClient.adminOffShelf(r.getTargetId()); log.info("[举报处理] 下架商品: goodsId={}", r.getTargetId()); }
+            catch (Exception e) { log.error("[举报处理] 下架商品失败: goodsId={}", r.getTargetId(), e); }
+        } else if (dto.getHandleAction() == 2 && r.getTargetType() == 2) {
+            // 删除评论（userId=0 表示管理员操作）
+            try { goodsFeignClient.deleteComment(r.getTargetId(), 0L); log.info("[举报处理] 删除评论: commentId={}", r.getTargetId()); }
+            catch (Exception e) { log.error("[举报处理] 删除评论失败: commentId={}", r.getTargetId(), e); }
+        } else if (dto.getHandleAction() == 3) {
+            // 警告用户：通知被举报者（targetUserId已在前面解析）
+            String targetUserMsg = "您收到了来自平台的警告，原因：" + (dto.getHandleResult() != null ? dto.getHandleResult() : "被其他用户举报");
+            sendNotify(targetUserId != null ? targetUserId : r.getTargetId(), r.getTargetId(), "平台警告通知", targetUserMsg, "SYSTEM");
+            log.info("[举报处理] 警告用户: userId={}", targetUserId);
+        }
+
         // 记录操作日志
         AdminOperationLog opLog = new AdminOperationLog();
         opLog.setOperatorId(handlerId);
@@ -138,13 +162,38 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
                 : "您举报的" + TARGET_TYPE_MAP.get(r.getTargetType()) + "已被" + actionName + "，感谢您的监督！";
         sendNotify(r.getReporterId(), r.getTargetId(), "举报处理结果", resultMsg, "SYSTEM");
 
-        // 通知被举报者（驳回时不通知）
+        // 通知被举报者（驳回时不通知，targetUserId已在前面解析）
         if (dto.getHandleAction() != 4) {
-            String targetMsg = "您的" + TARGET_TYPE_MAP.get(r.getTargetType()) + "因被举报已被" + actionName
-                    + (dto.getHandleResult() != null ? "，原因：" + dto.getHandleResult() : "。如有疑问请联系平台客服。");
-            // 被举报目标ID存放在targetId中，对于商品和用户可直接作为userId
-            sendNotify(r.getTargetId(), r.getTargetId(), "您的" + TARGET_TYPE_MAP.get(r.getTargetType()) + "被举报处理", targetMsg, "SYSTEM");
+            if (targetUserId != null) {
+                String targetMsg = "您的" + TARGET_TYPE_MAP.get(r.getTargetType()) + "因被举报已被" + actionName
+                        + (dto.getHandleResult() != null ? "，原因：" + dto.getHandleResult() : "。如有疑问请联系平台客服。");
+                sendNotify(targetUserId, r.getTargetId(), "您的" + TARGET_TYPE_MAP.get(r.getTargetType()) + "被举报处理", targetMsg, "SYSTEM");
+            }
         }
+    }
+
+    /** 根据举报目标类型获取实际用户ID */
+    private Long resolveTargetUserId(Report r) {
+        if (r.getTargetType() == 3) {
+            // 举报用户：targetId就是用户ID
+            return r.getTargetId();
+        }
+        try {
+            if (r.getTargetType() == 1) {
+                // 举报商品：从商品详情中取seller userId
+                Map<String, Object> goods = goodsFeignClient.getGoodsDetail(r.getTargetId()).getData();
+                if (goods != null) {
+                    Object uid = goods.get("userId");
+                    return uid != null ? Long.valueOf(uid.toString()) : null;
+                }
+            } else if (r.getTargetType() == 2) {
+                // 举报评论：查评论作者userId
+                Result<Long> res = goodsFeignClient.getCommentUserId(r.getTargetId());
+                if (res != null && res.getData() != null) return res.getData();
+                return null;
+            }
+        } catch (Exception ignored) {}
+        return null;
     }
 
     private void sendNotify(Long userId, Long relatedId, String title, String content, String type) {
