@@ -25,4 +25,4 @@ redis.call('SET', KEYS[2], ARGV[4], 'EX', 86400)
 -- 5. 订单数据写入list，异步消费者处理
 redis.call('LPUSH', KEYS[3], ARGV[2] .. ":" .. ARGV[3] .. ":" .. ARGV[4])
 
-return redis.call('GET', KEYS[1])
+return tonumber(redis.call('GET', KEYS[1]))

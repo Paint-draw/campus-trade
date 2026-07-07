@@ -23,13 +23,13 @@ public class SeckillService {
     @org.springframework.beans.factory.annotation.Qualifier("seckillRedisTemplate")
     private final StringRedisTemplate seckillRedisTemplate;
 
-    private DefaultRedisScript<String> seckillScript;
+    private DefaultRedisScript<Long> seckillScript;
 
     @PostConstruct
     public void init() {
         seckillScript = new DefaultRedisScript<>();
         seckillScript.setScriptSource(new ResourceScriptSource(new ClassPathResource("lua/seckill.lua")));
-        seckillScript.setResultType(String.class);
+        seckillScript.setResultType(Long.class);
     }
 
     public Long trySeckill(Long userId, Long goodsId) {
@@ -37,20 +37,14 @@ public class SeckillService {
         String userKey = "seckill:user:" + goodsId + ":" + userId;
         String orderListKey = "seckill:orders";
 
-        String raw = seckillRedisTemplate.execute(
+        Long result = seckillRedisTemplate.execute(
                 seckillScript,
                 Arrays.asList(stockKey, userKey, orderListKey),
                 "1", String.valueOf(userId), String.valueOf(goodsId),
                 String.valueOf(System.currentTimeMillis()));
 
-        Long result = parseLong(raw);
         if (result == null) log.error("[秒杀] Lua返回null: stockKey={}", stockKey);
         return result;
-    }
-
-    private Long parseLong(String s) {
-        if (s == null || s.isEmpty()) return null;
-        try { return Long.parseLong(s.trim()); } catch (NumberFormatException e) { return null; }
     }
 
     /** 仅删除用户锁（订单完成时调用，不归还库存） */
