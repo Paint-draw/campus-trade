@@ -4,7 +4,7 @@ export const adminApi = {
   // ---- 管理后台 ----
   dashboard: () => request.get<any, any>('/admin/dashboard'),
   // 公告
-  announcementList: (page = 1, size = 10) => request.get('/admin/announcements', { params: { page, size } }),
+  announcementList: (page = 1, size = 5) => request.get('/admin/announcements', { params: { page, size } }),
   publishAnnouncement: (data: any) => request.post('/admin/announcements', data),
   updateAnnouncement: (id: number, data: any) => request.put(`/admin/announcements/${id}`, data),
   revokeAnnouncement: (id: number) => request.put(`/admin/announcements/${id}/revoke`),
@@ -25,14 +25,14 @@ export const reportApi = {
   // 举报详情
   detail: (id: number) => request.get(`/report/${id}`),
   // 管理员-举报列表
-  adminReports: (page = 1, size = 10, targetType?: number) => request.get('/admin/reports', { params: { page, size, targetType } }),
+  adminReports: (page = 1, size = 10, targetType?: number, status?: number) => request.get('/admin/reports', { params: { page, size, targetType, status } }),
   // 管理员-处理举报
   handle: (id: number, data: { handleAction: number; handleResult?: string }) => request.put(`/admin/reports/${id}/handle`, data),
 }
 
 export const announcementApi = {
   // 公开公告列表
-  list: (page = 1, size = 10) => request.get('/announcements', { params: { page, size } }),
+  list: (page = 1, size = 5) => request.get('/announcements', { params: { page, size } }),
   // 公告详情
   detail: (id: number) => request.get(`/announcements/${id}`),
 }

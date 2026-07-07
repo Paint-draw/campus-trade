@@ -80,7 +80,8 @@ public class AdminGoodsController {
                                     HttpServletRequest request) {
         dto.setGoodsId(goodsId);
         String name = "";
-        try { name = String.valueOf(userFeignClient.getUserInfo(adminId).getData().getOrDefault("nickname", "")); } catch (Exception ignored) {}
+        try { name = String.valueOf(userFeignClient.getUserInfo(adminId).getData().getOrDefault("nickname", "")); }
+        catch (Exception e) { log.warn("获取管理员昵称失败: adminId={}, error={}", adminId, e.getMessage()); }
         featuredGoodsService.addFeatured(dto, adminId, name, request.getRemoteAddr());
         try {
             Map<String, Object> goods = goodsFeignClient.getGoodsDetail(goodsId).getData();
@@ -109,7 +110,8 @@ public class AdminGoodsController {
     private void saveLog(Long operatorId, String action, String targetType, Long targetId, String detail, HttpServletRequest request) {
         try {
             String operatorName = "";
-            try { operatorName = String.valueOf(userFeignClient.getUserInfo(operatorId).getData().getOrDefault("nickname", "")); } catch (Exception ignored) {}
+            try { operatorName = String.valueOf(userFeignClient.getUserInfo(operatorId).getData().getOrDefault("nickname", "")); }
+            catch (Exception ex) { log.debug("获取操作人昵称失败: operatorId={}", operatorId); }
             AdminOperationLog opLog = new AdminOperationLog();
             opLog.setOperatorId(operatorId);
             opLog.setOperatorName(operatorName);

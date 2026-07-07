@@ -12,6 +12,10 @@
       </div>
     </div>
 
+    <div class="pagination-wrap" v-if="total > size">
+      <el-pagination v-model:current-page="page" :page-size="size" :total="total" layout="prev, pager, next" @current-change="fetchList" />
+    </div>
+
     <el-dialog v-model="detailVisible" :title="detail?.title" width="560px">
       <div class="detail-content">{{ detail?.content }}</div>
       <div class="detail-meta">{{ detail?.publisherName || '管理员' }} · {{ detail?.publishedAt || detail?.createTime }}</div>
@@ -25,14 +29,15 @@ import request from '@/utils/request'
 
 const loading = ref(false)
 const list = ref<any[]>([])
+const page = ref(1); const total = ref(0); const size = 5
 const detailVisible = ref(false)
 const detail = ref<any>(null)
 
 const fetchList = async () => {
   loading.value = true
   try {
-    const res = await request.get('/announcements', { params: { page: 1, size: 20 } })
-    list.value = res.records || []
+    const res = await request.get('/announcements', { params: { page: page.value, size: size } })
+    list.value = res.records || []; total.value = res.total
   } finally { loading.value = false }
 }
 
@@ -54,4 +59,5 @@ onMounted(fetchList)
 
 .detail-content { white-space: pre-wrap; line-height: 1.8; color: var(--text-primary); font-size: 14px; margin-bottom: 16px; }
 .detail-meta { font-size: 12px; color: var(--text-tertiary); text-align: right; }
+.pagination-wrap { display: flex; justify-content: center; margin-top: 20px; }
 </style>

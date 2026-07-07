@@ -5,7 +5,6 @@ import cn.hutool.core.lang.UUID;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.campus.common.constant.CommonConstants;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
@@ -26,6 +25,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -227,7 +228,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .eq(status != null, Order::getStatus, status)
                 .orderByDesc(Order::getCreateTime);
         Page<Order> p = page(new Page<>(page, size), wrapper);
-        List<OrderVO> records = p.getRecords().stream().map(this::toVO).collect(Collectors.toList());
+        Map<Long, String> buyerNameMap = loadBuyerNameMap(p.getRecords());
+        List<OrderVO> records = p.getRecords().stream()
+                .map(o -> toVO(o, buyerNameMap))
+                .collect(Collectors.toList());
         return PageResult.of(p.getCurrent(), p.getSize(), p.getTotal(), records);
     }
 
@@ -238,8 +242,35 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .eq(status != null, Order::getStatus, status)
                 .orderByDesc(Order::getCreateTime);
         Page<Order> p = page(new Page<>(page, size), wrapper);
-        List<OrderVO> records = p.getRecords().stream().map(this::toVO).collect(Collectors.toList());
+        Map<Long, String> buyerNameMap = loadBuyerNameMap(p.getRecords());
+        List<OrderVO> records = p.getRecords().stream()
+                .map(o -> toVO(o, buyerNameMap))
+                .collect(Collectors.toList());
         return PageResult.of(p.getCurrent(), p.getSize(), p.getTotal(), records);
+    }
+
+    /** 批量加载买家昵称，避免 N+1 */
+    private Map<Long, String> loadBuyerNameMap(List<Order> orders) {
+        try {
+            List<Long> userIds = orders.stream()
+                    .map(Order::getBuyerId)
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (userIds.isEmpty()) return Collections.emptyMap();
+            var result = userFeignClient.batchGetUserInfo(userIds);
+            if (result != null && result.getData() != null) {
+                Map<Long, String> nameMap = new HashMap<>();
+                result.getData().forEach((uid, info) -> {
+                    if (info != null && info.get("nickname") != null) {
+                        nameMap.put(uid, info.get("nickname").toString());
+                    }
+                });
+                return nameMap;
+            }
+        } catch (Exception e) {
+            log.warn("批量获取买家昵称失败，将降级为空: {}", e.getMessage());
+        }
+        return Collections.emptyMap();
     }
 
     @Override
@@ -249,22 +280,28 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (!order.getBuyerId().equals(userId) && !order.getSellerId().equals(userId)) {
             throw new BusinessException(ResultCode.FORBIDDEN);
         }
-        return toVO(order);
+        return toVO(order, null);
     }
 
-    private OrderVO toVO(Order order) {
+    private OrderVO toVO(Order order, Map<Long, String> buyerNameMap) {
         OrderVO vo = new OrderVO();
         BeanUtil.copyProperties(order, vo);
         if (order.getStatus() != null && order.getStatus() < STATUS_DESC.length) {
             vo.setStatusDesc(STATUS_DESC[order.getStatus()]);
         }
-        // 获取买家昵称
-        try {
-            var res = userFeignClient.getUserInfo(order.getBuyerId());
-            if (res != null && res.getData() != null) {
-                vo.setBuyerName((String) res.getData().get("nickname"));
+        // 优先从批量缓存获取，缺失时单个查询降级
+        if (buyerNameMap != null && buyerNameMap.containsKey(order.getBuyerId())) {
+            vo.setBuyerName(buyerNameMap.get(order.getBuyerId()));
+        } else {
+            try {
+                var res = userFeignClient.getUserInfo(order.getBuyerId());
+                if (res != null && res.getData() != null) {
+                    vo.setBuyerName((String) res.getData().get("nickname"));
+                }
+            } catch (Exception e) {
+                log.warn("获取买家昵称失败: buyerId={}", order.getBuyerId());
             }
-        } catch (Exception e) { /* ignore */ }
+        }
         return vo;
     }
 }

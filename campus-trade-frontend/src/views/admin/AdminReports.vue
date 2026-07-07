@@ -3,13 +3,13 @@
     <h2 class="page-title">举报处理</h2>
 
     <div class="filter-row">
-      <el-select v-model="targetType" placeholder="举报类型" clearable @change="fetchList" style="width:140px">
+      <el-select v-model="targetType" placeholder="举报类型" clearable @change="onFilterChange" style="width:140px">
         <el-option label="全部类型" :value="undefined" />
         <el-option label="商品" :value="1" />
         <el-option label="评论" :value="2" />
         <el-option label="用户" :value="3" />
       </el-select>
-      <el-select v-model="filterStatus" placeholder="处理状态" clearable @change="fetchList" style="width:130px">
+      <el-select v-model="filterStatus" placeholder="处理状态" clearable @change="onFilterChange" style="width:130px">
         <el-option label="全部状态" :value="undefined" />
         <el-option label="待处理" :value="0" />
         <el-option label="已处理" :value="1" />
@@ -35,8 +35,8 @@
       </div>
     </div>
 
-    <div class="pagination-wrap" v-if="total > size">
-      <el-pagination v-model:current-page="page" :page-size="size" :total="total" layout="prev, pager, next" @current-change="fetchList" />
+    <div class="pagination-wrap" v-if="total > 0">
+      <el-pagination v-model:current-page="page" :page-size="size" :total="total" layout="total, prev, pager, next" @change="fetchList" />
     </div>
 
     <!-- 处理弹窗 -->
@@ -78,18 +78,24 @@ import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 
 const loading = ref(false); const submitting = ref(false)
-const list = ref<any[]>([]); const total = ref(0); const page = ref(1); const size = 10
+const list = ref<any[]>([]); const total = ref(0); const page = ref(1); const size = 5
 const targetType = ref<number | undefined>(undefined)
 const filterStatus = ref<number | undefined>(undefined)
 
 const dialogVisible = ref(false); const currentReport = ref<any>(null)
 const handleAction = ref(1); const handleResult = ref('')
 
+const onFilterChange = () => {
+  page.value = 1
+  fetchList()
+}
+
 const fetchList = async () => {
   loading.value = true
   try {
-    const res = await request.get('/admin/reports', { params: { page: page.value, size: size.value, targetType: targetType.value, status: filterStatus.value } })
-    list.value = res.records; total.value = res.total
+    const res = await request.get('/admin/reports', { params: { page: page.value, size: size, targetType: targetType.value, status: filterStatus.value } })
+    console.log('[AdminReports] 分页响应:', { res, total: res?.total, records: res?.records?.length, pages: res?.pages })
+    list.value = res.records; total.value = Number(res.total)
   } finally { loading.value = false }
 }
 

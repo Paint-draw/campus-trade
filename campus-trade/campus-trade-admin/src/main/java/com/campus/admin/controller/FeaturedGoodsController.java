@@ -10,11 +10,13 @@ import com.campus.common.result.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.*;
 
+@Slf4j
 @Api(tags = "精选商品管理")
 @RestController
 @RequestMapping("/admin/featured")
@@ -25,7 +27,10 @@ public class FeaturedGoodsController {
     private final GoodsFeignClient goodsFeignClient;
     private final UserFeignClient userFeignClient;
 
-    private String getAdminName(Long id) { try { return String.valueOf(userFeignClient.getUserInfo(id).getData().getOrDefault("nickname", "")); } catch (Exception e) { return ""; } }
+    private String getAdminName(Long id) {
+        try { return String.valueOf(userFeignClient.getUserInfo(id).getData().getOrDefault("nickname", "")); }
+        catch (Exception e) { log.warn("获取管理员昵称失败: adminId={}, error={}", id, e.getMessage()); return ""; }
+    }
 
     @ApiOperation("精选列表（管理后台）")
     @GetMapping
@@ -79,7 +84,7 @@ public class FeaturedGoodsController {
                     result.add(goods);
                 }
             } catch (Exception e) {
-                // goods might be deleted or off-shelf, skip
+                log.debug("精选商品已下架或删除: goodsId={}", fg.getGoodsId());
             }
         }
         return Result.success(result);

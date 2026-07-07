@@ -3,10 +3,10 @@
     <h2 class="page-title">用户管理</h2>
 
     <div class="search-row">
-      <el-input v-model="keyword" placeholder="搜索用户名或昵称..." style="width:280px" clearable @keyup.enter="fetchList" @clear="fetchList">
+      <el-input v-model="keyword" placeholder="搜索用户名或昵称..." style="width:280px" clearable @keyup.enter="onSearch" @clear="onSearch">
         <template #prefix>🔍</template>
       </el-input>
-      <el-button type="primary" @click="fetchList">搜索</el-button>
+      <el-button type="primary" @click="onSearch">搜索</el-button>
     </div>
 
     <div v-loading="loading">
@@ -34,6 +34,10 @@
         </el-table-column>
       </el-table>
     </div>
+
+    <div class="pagination-wrap" v-if="total > 0">
+      <el-pagination v-model:current-page="page" :page-size="size" :total="total" layout="total, prev, pager, next" @change="fetchList" />
+    </div>
   </div>
 </template>
 
@@ -44,13 +48,20 @@ import request from '@/utils/request'
 const loading = ref(false)
 const list = ref<any[]>([])
 const keyword = ref('')
+const page = ref(1); const total = ref(0); const size = 10
+
+const onSearch = () => {
+  page.value = 1
+  fetchList()
+}
 
 const fetchList = async () => {
   loading.value = true
   try {
-    const res = await request.get('/admin/users', { params: { keyword: keyword.value || undefined } })
-    list.value = res || []
-  } catch { list.value = [] }
+    const res = await request.get('/admin/users', { params: { keyword: keyword.value || undefined, page: page.value, size: size } })
+    console.log('[AdminUsers] 分页响应:', { res, total: res?.total, records: res?.records?.length, pages: res?.pages })
+    list.value = res.records || []; total.value = Number(res.total || 0)
+  } catch { list.value = []; total.value = 0 }
   finally { loading.value = false }
 }
 
@@ -61,4 +72,5 @@ onMounted(fetchList)
 .admin-users { max-width: 100%; }
 .page-title { font-family: var(--font-display); font-size: 22px; color: var(--text-primary); margin-bottom: 16px; }
 .search-row { display: flex; gap: 10px; margin-bottom: 20px; }
+.pagination-wrap { display: flex; justify-content: center; margin-top: 20px; }
 </style>

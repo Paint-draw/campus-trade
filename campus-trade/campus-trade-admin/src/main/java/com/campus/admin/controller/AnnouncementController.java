@@ -10,10 +10,12 @@ import com.campus.common.result.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 
+@Slf4j
 @Api(tags = "公告接口")
 @RestController
 @RequiredArgsConstructor
@@ -22,7 +24,10 @@ public class AnnouncementController {
     private final AnnouncementService announcementService;
     private final UserFeignClient userFeignClient;
 
-    private String getAdminName(Long id) { try { return String.valueOf(userFeignClient.getUserInfo(id).getData().getOrDefault("nickname", "")); } catch (Exception e) { return ""; } }
+    private String getAdminName(Long id) {
+        try { return String.valueOf(userFeignClient.getUserInfo(id).getData().getOrDefault("nickname", "")); }
+        catch (Exception e) { log.warn("获取管理员昵称失败: adminId={}, error={}", id, e.getMessage()); return ""; }
+    }
 
     /* ========== 公开接口 ========== */
 

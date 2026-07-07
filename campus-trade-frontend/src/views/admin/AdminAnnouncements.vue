@@ -22,6 +22,10 @@
       </div>
     </div>
 
+    <div class="pagination-wrap" v-if="total > 0">
+      <el-pagination v-model:current-page="page" :page-size="size" :total="total" layout="total, prev, pager, next" @change="fetchList" />
+    </div>
+
     <!-- 编辑弹窗 -->
     <el-dialog v-model="editorVisible" :title="editing ? '编辑公告' : '发布公告'" width="560px" destroy-on-close>
       <el-form :model="form" label-position="top">
@@ -56,7 +60,7 @@ import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 
 const loading = ref(false); const saving = ref(false)
-const list = ref<any[]>([]); const page = ref(1); const total = ref(0)
+const list = ref<any[]>([]); const page = ref(1); const total = ref(0); const size = 5
 
 const editorVisible = ref(false); const editing = ref<any>(null)
 const form = ref({ title: '', content: '', isTop: 0, status: 1 })
@@ -65,8 +69,11 @@ const statusText = (s: number) => ({ 0: '草稿', 1: '已发布', 2: '已撤回'
 
 const fetchList = async () => {
   loading.value = true
-  try { const res = await request.get('/admin/announcements', { params: { page: page.value } }); list.value = res.records; total.value = res.total }
-  finally { loading.value = false }
+  try {
+    const res = await request.get('/admin/announcements', { params: { page: page.value, size: size } })
+    console.log('[AdminAnnouncements] 分页响应:', { res, total: res?.total, records: res?.records?.length, pages: res?.pages })
+    list.value = res.records; total.value = Number(res.total)
+  } finally { loading.value = false }
 }
 
 const openEditor = (ann?: any) => {
@@ -119,4 +126,5 @@ onMounted(fetchList)
 .ann-bot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-tertiary); }
 .ann-actions { display: flex; gap: 4px; }
 .form-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+.pagination-wrap { display: flex; justify-content: center; margin-top: 20px; }
 </style>

@@ -107,8 +107,9 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
 
         Page<Goods> page = page(new Page<>(dto.getPage(), dto.getSize()), wrapper);
         Map<Long, Category> categoryMap = loadCategoryMap(page.getRecords());
+        Map<Long, Map<String, Object>> sellerMap = loadSellerMap(page.getRecords());
         List<GoodsVO> records = page.getRecords().stream()
-                .map(g -> convertToVO(g, categoryMap))
+                .map(g -> convertToVO(g, categoryMap, sellerMap))
                 .collect(Collectors.toList());
         return PageResult.of(page.getCurrent(), page.getSize(), page.getTotal(), records);
     }
@@ -121,8 +122,9 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
                         .eq(status != null, Goods::getStatus, status)
                         .orderByDesc(Goods::getCreateTime));
         Map<Long, Category> categoryMap = loadCategoryMap(p.getRecords());
+        Map<Long, Map<String, Object>> sellerMap = loadSellerMap(p.getRecords());
         List<GoodsVO> records = p.getRecords().stream()
-                .map(g -> convertToVO(g, categoryMap))
+                .map(g -> convertToVO(g, categoryMap, sellerMap))
                 .collect(Collectors.toList());
         return PageResult.of(p.getCurrent(), p.getSize(), p.getTotal(), records);
     }
@@ -260,11 +262,33 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         return categoryService.listByIds(categoryIds).stream().collect(Collectors.toMap(Category::getId, c -> c));
     }
 
+    /** 批量加载卖家信息，避免 N+1 */
+    private Map<Long, Map<String, Object>> loadSellerMap(List<Goods> goodsList) {
+        try {
+            List<Long> userIds = goodsList.stream()
+                    .map(Goods::getUserId)
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (userIds.isEmpty()) return Collections.emptyMap();
+            var result = userFeignClient.batchGetUserInfo(userIds);
+            if (result != null && result.getData() != null) {
+                return result.getData();
+            }
+        } catch (Exception e) {
+            log.warn("批量获取卖家信息失败，将降级为逐个查询: {}", e.getMessage());
+        }
+        return Collections.emptyMap();
+    }
+
     private GoodsVO convertToVO(Goods goods) {
-        return convertToVO(goods, null);
+        return convertToVO(goods, null, null);
     }
 
     private GoodsVO convertToVO(Goods goods, Map<Long, Category> categoryMap) {
+        return convertToVO(goods, categoryMap, null);
+    }
+
+    private GoodsVO convertToVO(Goods goods, Map<Long, Category> categoryMap, Map<Long, Map<String, Object>> sellerMap) {
         GoodsVO vo = new GoodsVO();
         BeanUtil.copyProperties(goods, vo);
         if (StringUtils.hasText(goods.getImages())) {
@@ -298,8 +322,23 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
 
         vo.setStock(goodsStockService.getStock(goods.getId()));
 
+        // 优先从批量缓存获取卖家信息，缺失时单个查询降级
+        fillSellerInfo(vo, goods.getUserId(), sellerMap);
+        return vo;
+    }
+
+    /** 填充卖家信息：批量缓存优先，缺失时单个查询降级 */
+    private void fillSellerInfo(GoodsVO vo, Long userId, Map<Long, Map<String, Object>> sellerMap) {
+        if (sellerMap != null && sellerMap.containsKey(userId)) {
+            Map<String, Object> userInfo = sellerMap.get(userId);
+            vo.setSellerNickname((String) userInfo.get("nickname"));
+            vo.setSellerAvatar((String) userInfo.get("avatar"));
+            vo.setSellerSchool((String) userInfo.get("school"));
+            vo.setSellerPhone((String) userInfo.get("phone"));
+            return;
+        }
         try {
-            var userResult = userFeignClient.getUserInfo(goods.getUserId());
+            var userResult = userFeignClient.getUserInfo(userId);
             if (userResult != null && userResult.getData() != null) {
                 Map<String, Object> userInfo = userResult.getData();
                 vo.setSellerNickname((String) userInfo.get("nickname"));
@@ -308,9 +347,8 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
                 vo.setSellerPhone((String) userInfo.get("phone"));
             }
         } catch (Exception e) {
-            log.error("获取卖家信息失败: userId={}", goods.getUserId(), e);
+            log.warn("获取卖家信息失败: userId={}", userId, e.getMessage());
         }
-        return vo;
     }
 
     @Override

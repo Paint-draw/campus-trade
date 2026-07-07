@@ -1,7 +1,6 @@
 package com.campus.order.task;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.campus.common.constant.CommonConstants;
 import com.campus.order.entity.Order;
 import com.campus.order.feign.GoodsFeignClient;
 import com.campus.order.mapper.OrderMapper;
@@ -62,5 +61,21 @@ public class OrderCompensationTask {
     /** 每5分钟全量同步 Redis 库存到 MySQL（兜底） */
     @Scheduled(fixedDelay = 300_000)
     public void syncStockToDb() {
+        // 收集所有进行中订单涉及的商品ID，触发库存同步
+        java.util.List<Order> active = orderMapper.selectList(new LambdaQueryWrapper<Order>()
+                .in(Order::getStatus, 0, 1, 2));
+        java.util.Set<Long> goodsIds = active.stream()
+                .map(Order::getGoodsId)
+                .collect(java.util.stream.Collectors.toSet());
+        int synced = 0;
+        for (Long goodsId : goodsIds) {
+            try {
+                goodsFeignClient.syncStock(goodsId);
+                synced++;
+            } catch (Exception e) {
+                log.warn("[补偿] 同步库存失败: goodsId={}", goodsId, e.getMessage());
+            }
+        }
+        if (synced > 0) log.info("[补偿] 同步库存完成: {}/{} 商品", synced, goodsIds.size());
     }
 }

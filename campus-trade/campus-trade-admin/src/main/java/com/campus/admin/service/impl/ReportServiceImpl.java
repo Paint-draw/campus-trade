@@ -192,7 +192,10 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
                 if (res != null && res.getData() != null) return res.getData();
                 return null;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.warn("[举报处理] 获取被举报方userId失败: targetType={}, targetId={}, error={}",
+                    r.getTargetType(), r.getTargetId(), e.getMessage());
+        }
         return null;
     }
 

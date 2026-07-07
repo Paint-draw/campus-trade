@@ -14,11 +14,13 @@ import com.campus.common.result.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.List;
 
+@Slf4j
 @Api(tags = "举报接口")
 @RestController
 @RequiredArgsConstructor
@@ -30,7 +32,8 @@ public class ReportController {
     private final OssService ossService;
 
     private String getOperatorName(Long adminId) {
-        try { return String.valueOf(userFeignClient.getUserInfo(adminId).getData().getOrDefault("nickname", "")); } catch (Exception e) { return ""; }
+        try { return String.valueOf(userFeignClient.getUserInfo(adminId).getData().getOrDefault("nickname", "")); }
+        catch (Exception e) { log.warn("获取管理员昵称失败: adminId={}, error={}", adminId, e.getMessage()); return ""; }
     }
 
     /* ========== 用户端 ========== */

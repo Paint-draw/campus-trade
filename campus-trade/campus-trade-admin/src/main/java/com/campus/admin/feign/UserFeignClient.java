@@ -1,5 +1,6 @@
 package com.campus.admin.feign;
 
+import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +17,9 @@ public interface UserFeignClient {
     Result<Long> count();
 
     @GetMapping("/list-all")
-    Result<List<Map<String, Object>>> listAll(@RequestParam(required = false) String keyword);
+    Result<PageResult<Map<String, Object>>> listAll(@RequestParam(required = false) String keyword,
+                                                     @RequestParam("page") Integer page,
+                                                     @RequestParam("size") Integer size);
 
     @GetMapping("/info/{userId}")
     Result<Map<String, Object>> getUserInfo(@PathVariable("userId") Long userId);
