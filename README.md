@@ -151,8 +151,8 @@ Campus-Trade/
 
 #### 1. 克隆项目
 ```bash
-git clone https://gitee.com/paint-draw/campus-trade.git
-cd Campus-Trade
+git clone https://github.com/Paint-draw/campus-trade.git
+cd campus-trade
 ```
 
 #### 2. 数据库初始化
