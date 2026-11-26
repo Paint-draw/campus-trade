@@ -9,11 +9,11 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 192.168.62.134:8848
+        server-addr: 127.0.0.1:8848
         namespace: public
       config:
         enabled: true
-        server-addr: 192.168.62.134:8848
+        server-addr: 127.0.0.1:8848
         file-extension: yaml
         import-check:
           enabled: false
@@ -56,8 +56,6 @@ spring:
           uri: lb://campus-trade-search
           predicates:
             - Path=/api/search/**
-          filters:
-            - StripPrefix=1
         # 管理员服务
         - id: admin-service
           uri: lb://campus-trade-admin

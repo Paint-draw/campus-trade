@@ -149,7 +149,22 @@ campus-trade-frontend/components.d.ts
 # 个人文档（不上传仓库）
 BACKEND_INTERVIEW_GUIDE.md
 CAMPUS_TRADE_ARCHITECTURE_GUIDE.md
+CAMPUS_TRADE_INTERVIEW_GUIDE.md
+PROJECT_CHANGES.md
 Prompts/
 docs/superpowers/
 nacos云配置文件/
 jmeter/
+
+# AI 工具索引与配置
+.codegraph/
+CLAUDE.md
+
+# 前端设计稿（本地素材）
+campus-trade-frontend/style-showcase/
+
+# 数据库备份与运行时数据（含真实用户数据，严禁提交）
+docker/data/
+docker/backup/
+docker/logs/
+docker/init/*.sql.gz
