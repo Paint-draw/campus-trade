@@ -20,19 +20,19 @@ public class OrderMessageProducer {
     public void sendOrderCreate(Order order) {
         Map<String, Object> msg = buildMsg(order);
         rabbitTemplate.convertAndSend(CommonConstants.ORDER_EXCHANGE, CommonConstants.ORDER_CREATE_KEY, msg);
-        log.info("发送订单创建消息: orderNo={}", order.getOrderNo());
+        log.debug("发送订单创建消息: orderNo={}", order.getOrderNo());
     }
 
     public void sendOrderPay(Order order) {
         Map<String, Object> msg = buildMsg(order);
         rabbitTemplate.convertAndSend(CommonConstants.ORDER_EXCHANGE, CommonConstants.ORDER_PAY_KEY, msg);
-        log.info("发送订单支付消息: orderNo={}", order.getOrderNo());
+        log.debug("发送订单支付消息: orderNo={}", order.getOrderNo());
     }
 
     public void sendOrderCancel(Order order) {
         Map<String, Object> msg = buildMsg(order);
         rabbitTemplate.convertAndSend(CommonConstants.ORDER_EXCHANGE, CommonConstants.ORDER_CANCEL_KEY, msg);
-        log.info("发送订单取消消息: orderNo={}", order.getOrderNo());
+        log.debug("发送订单取消消息: orderNo={}", order.getOrderNo());
     }
 
     private Map<String, Object> buildMsg(Order order) {

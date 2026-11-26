@@ -40,10 +40,11 @@ public class StockCompensationTask {
             try {
                 String goodsIdStr = key.replace(CommonConstants.STOCK_KEY_PREFIX, "");
                 Long goodsId = Long.parseLong(goodsIdStr);
-                goodsStockService.syncStockToDb(goodsId);
-                count++;
+                if (goodsStockService.syncStockToDb(goodsId)) {
+                    count++;
+                }
             } catch (Exception e) {
-                log.warn("[补偿任务] 同步库存失败: key={}", key, e.getMessage());
+                log.warn("[补偿任务] 同步库存失败: key={}", key, e);
             }
         }
     }
@@ -64,7 +65,7 @@ public class StockCompensationTask {
                 String lockValue = stringRedisTemplate.opsForValue().get(lockKey);
                 if (lockValue == null) {
                     // 锁已过期（TTL 24h），自动清理
-                    log.info("[补偿任务] 锁已过期自动清理: orderId={}", orderIdStr);
+                    log.debug("[补偿任务] 锁在检查时已过期: orderId={}", orderIdStr);
                 }
                 // 正常情况：锁存在表示订单仍在进行中
             } catch (Exception e) {

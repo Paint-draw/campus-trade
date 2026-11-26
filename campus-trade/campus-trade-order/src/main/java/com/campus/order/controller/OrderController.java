@@ -3,9 +3,9 @@ package com.campus.order.controller;
 import com.campus.common.constant.CommonConstants;
 import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
+import com.campus.common.exception.BusinessException;
 import com.campus.order.dto.CreateOrderDTO;
 import com.campus.order.service.OrderService;
-import com.campus.order.service.OutboxService;
 import com.campus.order.service.SeckillService;
 import com.campus.order.vo.OrderVO;
 import io.swagger.annotations.Api;
@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 所有订单统一走 Redis Lua 预扣库存 + Outbox 异步落库，防止高并发超卖
+ * 所有订单统一走 Redis Lua 预扣库存 + 订单/Outbox 同事务落库，防止高并发超卖
  */
 @Slf4j
 @Api(tags = "订单接口")
@@ -30,9 +30,8 @@ public class OrderController {
 
     private final OrderService orderService;
     private final SeckillService seckillService;
-    private final OutboxService outboxService;
 
-    @ApiOperation("创建订单（Redis Lua预扣 + Outbox异步落库）")
+    @ApiOperation("创建订单（Redis Lua预扣 + 订单/Outbox同事务落库）")
     @PostMapping("/create")
     public Result<Map<String, Object>> createOrder(
             @RequestHeader(CommonConstants.USER_ID_HEADER) Long userId,
@@ -45,26 +44,34 @@ public class OrderController {
         if (result == -2L) return Result.fail("您已购买过该商品，请勿重复下单");
         if (result == -1L) return Result.fail("库存不足");
 
-        // Redis 预扣成功 → 写 Outbox → 异步创建订单
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("userId", userId);
-        payload.put("goodsId", dto.getGoodsId());
-        payload.put("remaining", result);
-        String orderNo = "ORD_" + userId + "_" + dto.getGoodsId() + "_" + System.currentTimeMillis();
+        // Redis 预扣成功 → 订单 + 待发消息同事务落库
+        String orderNo;
         try {
-            outboxService.savePending(orderNo, "SECKILL_ORDER", payload);
+            orderNo = orderService.createOrderFromReservation(userId, dto, result);
+        } catch (BusinessException e) {
+            releaseReservation(userId, dto.getGoodsId(), e.getMessage());
+            return Result.fail(e.getMessage());
         } catch (Exception e) {
-            // Outbox写入失败 → 回滚Redis预扣，防止库存丢失
-            seckillService.releaseSeckill(userId, dto.getGoodsId());
-            log.error("[下单] Outbox 写入失败，已回滚库存: userId={}, goodsId={}", userId, dto.getGoodsId(), e);
+            releaseReservation(userId, dto.getGoodsId(), e.getMessage());
+            log.error("[下单] 订单落库失败，已回滚库存: userId={}, goodsId={}", userId, dto.getGoodsId(), e);
             return Result.fail("下单失败，请重试");
         }
 
         Map<String, Object> data = new HashMap<>();
+        data.put("orderNo", orderNo);
         data.put("remaining", result);
-        data.put("message", "下单成功，订单处理中");
-        log.info("[下单] userId={} goodsId={} 剩余库存={}", userId, dto.getGoodsId(), result);
+        data.put("message", "下单成功");
+        log.info("[下单] userId={} goodsId={} orderNo={} 剩余库存={}", userId, dto.getGoodsId(), orderNo, result);
         return Result.success(data);
+    }
+
+    private void releaseReservation(Long userId, Long goodsId, String reason) {
+        try {
+            seckillService.releaseSeckill(userId, goodsId);
+            log.warn("[下单] 已回滚 Redis 预扣: userId={}, goodsId={}, reason={}", userId, goodsId, reason);
+        } catch (Exception e) {
+            log.error("[下单] 回滚 Redis 预扣失败，需人工核对: userId={}, goodsId={}", userId, goodsId, e);
+        }
     }
 
     @ApiOperation("支付订单（模拟）")

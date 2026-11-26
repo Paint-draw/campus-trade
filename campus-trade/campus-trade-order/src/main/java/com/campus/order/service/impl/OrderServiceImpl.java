@@ -15,6 +15,7 @@ import com.campus.order.feign.GoodsFeignClient;
 import com.campus.order.mapper.OrderMapper;
 import com.campus.order.mq.OrderMessageProducer;
 import com.campus.order.service.OrderService;
+import com.campus.order.service.OutboxService;
 import com.campus.order.vo.OrderVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final OrderMessageProducer messageProducer;
     private final com.campus.order.service.SeckillService seckillService;
     private final com.campus.order.feign.UserFeignClient userFeignClient;
+    private final OutboxService outboxService;
 
     private static final String[] STATUS_DESC = {
             "待确认", "待付款", "待收货", "已完成", "已取消"
@@ -47,8 +49,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public String createOrder(Long buyerId, CreateOrderDTO dto) {
-        // 通过Feign获取商品信息
+    public String createOrderFromReservation(Long buyerId, CreateOrderDTO dto, Long remaining) {
         Result<Map<String, Object>> goodsResult = goodsFeignClient.getGoodsDetail(dto.getGoodsId());
         if (!goodsResult.isSuccess() || goodsResult.getData() == null) {
             throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
@@ -58,23 +59,16 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (status == null || status != 1) {
             throw new BusinessException(ResultCode.GOODS_SOLD_OUT);
         }
-        
-        // 检查库存
-        Result<Integer> stockResult = goodsFeignClient.checkStock(dto.getGoodsId());
-        if (!stockResult.isSuccess() || stockResult.getData() == null || stockResult.getData() <= 0) {
-            throw new BusinessException("商品库存不足");
-        }
-        
+
         Long sellerId = Long.valueOf(goods.get("userId").toString());
         if (buyerId.equals(sellerId)) {
             throw new BusinessException("不能购买自己发布的商品");
         }
 
-        // 防止同一用户重复下单同一商品
         long existCount = count(new LambdaQueryWrapper<Order>()
                 .eq(Order::getBuyerId, buyerId)
                 .eq(Order::getGoodsId, dto.getGoodsId())
-                .in(Order::getStatus, 0, 1)); // 待确认或待付款
+                .in(Order::getStatus, 0, 1));
         if (existCount > 0) {
             throw new BusinessException("您已对该商品下单，请先处理已有订单");
         }
@@ -94,41 +88,24 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setRemark(dto.getRemark());
         save(order);
 
-        // 同步扣减库存（需要实时获取扣减结果以判断库存是否充足）
-        try {
-            Map<String, Object> deductMessage = new java.util.HashMap<>();
-            deductMessage.put("goodsId", dto.getGoodsId());
-            deductMessage.put("orderId", order.getId());
-            deductMessage.put("userId", buyerId);
-            deductMessage.put("quantity", 1);
-            deductMessage.put("type", "deduct");
-            Result<?> deductResult = goodsFeignClient.deductStock(deductMessage);
-            if (!deductResult.isSuccess()) {
-                log.error("库存扣减失败: goodsId={}, orderId={}, msg={}", 
-                        dto.getGoodsId(), order.getId(), deductResult.getMessage());
-                throw new BusinessException(deductResult.getMessage() != null 
-                        ? deductResult.getMessage() : "库存扣减失败，订单创建失败");
-            }
-            log.info("库存扣减成功: goodsId={}, orderId={}", dto.getGoodsId(), order.getId());
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("发送库存扣减请求失败，回滚订单: orderId={}", order.getId(), e);
-            throw new BusinessException("库存扣减失败，订单创建失败");
-        }
+        Map<String, Object> stockPayload = new HashMap<>();
+        stockPayload.put("goodsId", dto.getGoodsId());
+        stockPayload.put("orderId", order.getId());
+        stockPayload.put("orderNo", order.getOrderNo());
+        stockPayload.put("userId", buyerId);
+        stockPayload.put("quantity", 1);
+        stockPayload.put("remaining", remaining);
+        stockPayload.put("type", "deduct");
+        outboxService.savePending(order.getOrderNo(), "STOCK_SYNC", stockPayload);
 
-        // 使用事务同步机制，确保事务提交后才发送MQ消息
-        final Order finalOrder = order;
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                // 事务提交成功后发送订单创建消息
-                messageProducer.sendOrderCreate(finalOrder);
-                log.info("订单创建消息发送成功: {}", finalOrder.getOrderNo());
-            }
-        });
-        
-        log.info("订单创建成功: {}", order.getOrderNo());
+        Map<String, Object> notifyPayload = new HashMap<>();
+        notifyPayload.put("buyerId", buyerId);
+        notifyPayload.put("sellerId", sellerId);
+        notifyPayload.put("goodsTitle", order.getGoodsTitle());
+        notifyPayload.put("orderNo", order.getOrderNo());
+        outboxService.savePending(order.getOrderNo(), "ORDER_NOTIFY", notifyPayload);
+
+        log.info("订单创建成功，Outbox 待投递: orderNo={}", order.getOrderNo());
         return order.getOrderNo();
     }
 
@@ -153,7 +130,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             @Override
             public void afterCommit() {
                 messageProducer.sendOrderPay(finalOrder);
-                log.info("订单支付消息发送成功: {}", finalOrder.getOrderNo());
             }
         });
         
@@ -185,7 +161,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             @Override
             public void afterCommit() {
                 messageProducer.sendOrderCancel(finalOrder);
-                log.info("订单取消消息发送成功: {}", finalOrder.getOrderNo());
             }
         });
     }

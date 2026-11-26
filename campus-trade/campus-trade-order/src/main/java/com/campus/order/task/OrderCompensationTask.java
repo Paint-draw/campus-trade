@@ -27,8 +27,8 @@ public class OrderCompensationTask {
     private final SeckillService seckillService;
     private final GoodsFeignClient goodsFeignClient;
 
-    /** 每3秒处理outbox消息（创建订单/发MQ通知） */
-    @Scheduled(fixedDelay = 3_000)
+    /** 每10秒投递 Outbox 消息（库存同步/订单通知） */
+    @Scheduled(fixedDelay = 10_000)
     public void processOutbox() {
         int count = outboxService.processPending();
         if (count > 0) log.info("[补偿] 处理outbox: {}条", count);

@@ -24,7 +24,7 @@ public class StockMessageProducer {
                     CommonConstants.STOCK_DEDUCT_KEY,
                     message
             );
-            log.info("发送库存扣减消息: goodsId={}, orderId={}", message.getGoodsId(), message.getOrderId());
+            log.debug("发送库存扣减消息: goodsId={}, orderId={}", message.getGoodsId(), message.getOrderId());
         } catch (Exception e) {
             log.error("发送库存扣减消息失败: goodsId={}, orderId={}", message.getGoodsId(), message.getOrderId(), e);
             throw new RuntimeException("发送库存扣减消息失败", e);
@@ -41,7 +41,7 @@ public class StockMessageProducer {
                     CommonConstants.STOCK_DEDUCT_KEY,
                     message
             );
-            log.info("发送库存回滚消息: goodsId={}, orderId={}", message.getGoodsId(), message.getOrderId());
+            log.debug("发送库存回滚消息: goodsId={}, orderId={}", message.getGoodsId(), message.getOrderId());
         } catch (Exception e) {
             log.error("发送库存回滚消息失败: goodsId={}, orderId={}", message.getGoodsId(), message.getOrderId(), e);
             throw new RuntimeException("发送库存回滚消息失败", e);

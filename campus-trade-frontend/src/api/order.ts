@@ -2,9 +2,9 @@ import request from '@/utils/request'
 import type { OrderVO, PageResult } from '@/types'
 
 export const orderApi = {
-  // 创建订单 — 返回订单编号字符串
+  // 创建订单 — 返回订单号、剩余库存
   create: (data: { goodsId: string | number; remark?: string }) =>
-    request.post<any, string>('/order/create', data),
+    request.post<any, { orderNo: string; remaining: number; message: string }>('/order/create', data),
 
   // 支付订单 - 支持字符串ID
   pay: (orderId: string | number) =>

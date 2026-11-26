@@ -41,4 +41,17 @@ public class StockMqConfig {
                 .to(stockExchange())
                 .with(CommonConstants.STOCK_DEDUCT_KEY);
     }
+
+    /** 重投仍失败的消息停放队列 */
+    @Bean
+    public Queue stockDeductRetryQueue() {
+        return QueueBuilder.durable("campus.stock.deduct.retry.queue").build();
+    }
+
+    @Bean
+    public Binding stockDeductRetryBinding() {
+        return BindingBuilder.bind(stockDeductRetryQueue())
+                .to(stockExchange())
+                .with("stock.deduct.retry");
+    }
 }

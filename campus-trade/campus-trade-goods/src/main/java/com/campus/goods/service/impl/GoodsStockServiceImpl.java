@@ -41,7 +41,7 @@ public class GoodsStockServiceImpl implements GoodsStockService {
     public void initStock(Long goodsId, Integer stock) {
         String key = CommonConstants.STOCK_KEY_PREFIX + goodsId;
         stringRedisTemplate.opsForValue().set(key, String.valueOf(stock));
-        log.info("初始化商品库存到Redis: goodsId={}, stock={}", goodsId, stock);
+        log.debug("初始化商品库存到Redis: goodsId={}, stock={}", goodsId, stock);
     }
 
     @Override
@@ -122,22 +122,25 @@ public class GoodsStockServiceImpl implements GoodsStockService {
     }
 
     @Override
-    public void syncStockToDb(Long goodsId) {
-        Integer stock = getStock(goodsId);
+    public boolean syncStockToDb(Long goodsId) {
         // 先查出完整对象，避免 updateById 覆盖其他字段为 null
         Goods goods = goodsMapper.selectById(goodsId);
         if (goods == null) {
-            log.warn("同步库存失败，商品不存在: goodsId={}", goodsId);
-            return;
+            // 商品已删除：清掉可能残留的库存 key，避免后续反复扫描
+            stringRedisTemplate.delete(CommonConstants.STOCK_KEY_PREFIX + goodsId);
+            log.debug("跳过库存同步，商品已删除: goodsId={}", goodsId);
+            return false;
         }
+        Integer stock = getStock(goodsId);
         goods.setStock(stock);
         goodsMapper.updateById(goods);
-        log.info("同步库存到数据库: goodsId={}, stock={}", goodsId, stock);
-        
+        log.debug("同步库存到数据库: goodsId={}, stock={}", goodsId, stock);
+
         // 如果库存为0，自动下架商品
         if (stock != null && stock == 0) {
             goodsMapper.autoOffShelf(goodsId);
             log.info("库存为0，自动下架商品: goodsId={}", goodsId);
         }
+        return true;
     }
 }

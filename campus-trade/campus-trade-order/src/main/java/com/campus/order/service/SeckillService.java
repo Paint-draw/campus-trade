@@ -51,7 +51,7 @@ public class SeckillService {
     public void deleteUserLock(Long userId, Long goodsId) {
         String userKey = "seckill:user:" + goodsId + ":" + userId;
         seckillRedisTemplate.delete(userKey);
-        log.info("[秒杀] 删除用户锁: userId={}, goodsId={}", userId, goodsId);
+        log.debug("[秒杀] 删除用户锁: userId={}, goodsId={}", userId, goodsId);
     }
 
     /** 释放秒杀预扣（取消订单时调用，归还库存+删锁） */
@@ -62,7 +62,7 @@ public class SeckillService {
         if (Boolean.TRUE.equals(seckillRedisTemplate.hasKey(userKey))) {
             seckillRedisTemplate.opsForValue().increment(stockKey, 1);
             seckillRedisTemplate.delete(userKey);
-            log.info("[秒杀] 释放库存: userId={}, goodsId={}", userId, goodsId);
+            log.debug("[秒杀] 释放库存: userId={}, goodsId={}", userId, goodsId);
         }
         String stock = seckillRedisTemplate.opsForValue().get(stockKey);
         return stock != null ? Long.parseLong(stock) : 0L;

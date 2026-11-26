@@ -31,10 +31,10 @@ mysql -u root -p < sql/init/05_init_campus_admin.sql
 |---|---|---|
 | campus_user | 3 | tb_user, tb_user_follow, tb_user_notify_setting |
 | campus_goods | 5 | tb_category, tb_goods, tb_goods_comment, tb_comment_like, tb_goods_favorite |
-| campus_order | 2 | tb_order, tb_outbox |
+| campus_order | 3 | tb_order, tb_outbox, tb_outbox_archive |
 | campus_message | 2 | tb_message, tb_notification |
 | campus_admin | 5 | tb_report, tb_report_reason, tb_system_announcement, tb_featured_goods, tb_admin_operation_log |
-| **合计** | **17** | |
+| **合计** | **18** | |
 
 ## 预置数据
 

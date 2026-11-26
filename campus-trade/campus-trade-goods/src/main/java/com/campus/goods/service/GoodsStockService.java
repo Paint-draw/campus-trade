@@ -41,6 +41,7 @@ public interface GoodsStockService {
     /**
      * 同步库存到数据库
      * @param goodsId 商品ID
+     * @return 商品存在并完成同步返回 true；商品已删除返回 false
      */
-    void syncStockToDb(Long goodsId);
+    boolean syncStockToDb(Long goodsId);
 }

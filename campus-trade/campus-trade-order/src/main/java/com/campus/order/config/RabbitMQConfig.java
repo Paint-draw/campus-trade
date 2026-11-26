@@ -26,6 +26,12 @@ public class RabbitMQConfig {
                 .durable(true).build();
     }
 
+    @Bean
+    public DirectExchange stockExchange() {
+        return ExchangeBuilder.directExchange(CommonConstants.STOCK_EXCHANGE)
+                .durable(true).build();
+    }
+
     /* ============ Queue ============ */
     @Bean
     public Queue orderCreateQueue() {
@@ -40,6 +46,14 @@ public class RabbitMQConfig {
     @Bean
     public Queue orderCancelQueue() {
         return QueueBuilder.durable(CommonConstants.ORDER_CANCEL_QUEUE).build();
+    }
+
+    @Bean
+    public Queue stockSyncQueue() {
+        return QueueBuilder.durable(CommonConstants.STOCK_DEDUCT_QUEUE)
+                .withArgument("x-dead-letter-exchange", CommonConstants.STOCK_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", "stock.deduct.retry")
+                .build();
     }
 
     /* ============ Binding ============ */
@@ -59,6 +73,12 @@ public class RabbitMQConfig {
     public Binding orderCancelBinding() {
         return BindingBuilder.bind(orderCancelQueue())
                 .to(orderExchange()).with(CommonConstants.ORDER_CANCEL_KEY);
+    }
+
+    @Bean
+    public Binding stockSyncBinding() {
+        return BindingBuilder.bind(stockSyncQueue())
+                .to(stockExchange()).with(CommonConstants.STOCK_DEDUCT_KEY);
     }
 
     /* ============ Message Converter ============ */

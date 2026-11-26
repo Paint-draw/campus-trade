@@ -8,7 +8,7 @@ import com.campus.order.vo.OrderVO;
 
 public interface OrderService extends IService<Order> {
 
-    String createOrder(Long buyerId, CreateOrderDTO dto);
+    String createOrderFromReservation(Long buyerId, CreateOrderDTO dto, Long remaining);
 
     void payOrder(Long buyerId, Long orderId);
 
