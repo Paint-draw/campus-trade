@@ -24,7 +24,7 @@ class WebSocketService {
     if (this.client?.active) return
 
     this.client = new Client({
-      webSocketFactory: () => new SockJS('/api/message/ws'),
+      webSocketFactory: () => new SockJS(`/api/message/ws?token=${encodeURIComponent(token)}`),
       connectHeaders: {
         Authorization: `Bearer ${token}`,
       },

@@ -39,7 +39,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 String username = JwtUtil.getUsername(token, jwtSecret);
                 // 设置用户身份
                 accessor.setUser(new StompPrincipal(userId, username));
-                log.info("WebSocket 认证成功: userId={}, username={}", userId, username);
+                log.debug("WebSocket 认证成功: userId={}, username={}", userId, username);
             } else {
                 log.warn("WebSocket 认证失败: token无效");
                 throw new SecurityException("WebSocket认证失败: Token无效或已过期");

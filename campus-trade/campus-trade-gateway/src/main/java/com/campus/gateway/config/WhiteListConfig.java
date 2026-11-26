@@ -18,6 +18,6 @@ public class WhiteListConfig {
 
     @PostConstruct
     public void init() {
-        log.info("[白名单初始化] whiteList = {}", whiteList);
+        log.debug("[白名单初始化] whiteList = {}", whiteList);
     }
 }

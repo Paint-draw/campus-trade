@@ -1,6 +1,5 @@
 package com.campus.goods.mq;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,7 +7,6 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 商品 ES 同步 MQ 配置
  */
-@Slf4j
 @Configuration
 public class GoodsEsSyncMQConfig {
 
@@ -42,7 +40,6 @@ public class GoodsEsSyncMQConfig {
      */
     @Bean
     public Exchange goodsEsExchange() {
-        log.info("[商品ES同步] 创建交换机: {}", GOODS_ES_EXCHANGE);
         return ExchangeBuilder.topicExchange(GOODS_ES_EXCHANGE).durable(true).build();
     }
 
@@ -51,7 +48,6 @@ public class GoodsEsSyncMQConfig {
      */
     @Bean
     public Queue goodsEsQueue() {
-        log.info("[商品ES同步] 创建队列: {}", GOODS_ES_QUEUE);
         return QueueBuilder.durable(GOODS_ES_QUEUE)
                 .withArgument("x-dead-letter-exchange", GOODS_ES_DLX_EXCHANGE)
                 .withArgument("x-dead-letter-routing-key", "goods.es.dlx.key")
@@ -63,7 +59,6 @@ public class GoodsEsSyncMQConfig {
      */
     @Bean
     public Binding goodsEsBinding() {
-        log.info("[商品ES同步] 绑定队列: {} -> {}", GOODS_ES_QUEUE, GOODS_ES_EXCHANGE);
         return BindingBuilder.bind(goodsEsQueue())
                 .to(goodsEsExchange())
                 .with(GOODS_ES_ROUTING_KEY)
@@ -75,7 +70,6 @@ public class GoodsEsSyncMQConfig {
      */
     @Bean
     public Exchange goodsEsDlxExchange() {
-        log.info("[商品ES同步] 创建死信交换机: {}", GOODS_ES_DLX_EXCHANGE);
         return ExchangeBuilder.directExchange(GOODS_ES_DLX_EXCHANGE).durable(true).build();
     }
 
@@ -84,7 +78,6 @@ public class GoodsEsSyncMQConfig {
      */
     @Bean
     public Queue goodsEsDlxQueue() {
-        log.info("[商品ES同步] 创建死信队列: {}", GOODS_ES_DLX_QUEUE);
         return QueueBuilder.durable(GOODS_ES_DLX_QUEUE).build();
     }
 
@@ -93,7 +86,6 @@ public class GoodsEsSyncMQConfig {
      */
     @Bean
     public Binding goodsEsDlxBinding() {
-        log.info("[商品ES同步] 绑定死信队列: {} -> {}", GOODS_ES_DLX_QUEUE, GOODS_ES_DLX_EXCHANGE);
         return BindingBuilder.bind(goodsEsDlxQueue())
                 .to(goodsEsDlxExchange())
                 .with("goods.es.dlx.key")

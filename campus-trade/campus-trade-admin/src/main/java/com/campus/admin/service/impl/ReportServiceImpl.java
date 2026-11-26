@@ -67,10 +67,8 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
         Report report = BeanUtil.copyProperties(dto, Report.class);
         report.setReporterId(reporterId);
         report.setStatus(0);
-        log.info("[举报DTO] evidenceImages={}", dto.getEvidenceImages());
-        log.info("[举报Entity] evidenceImages={}", report.getEvidenceImages());
         save(report);
-        log.info("[举报] 用户{}举报了{}(id={}), 原因类型={}, 图片={}", reporterId, TARGET_TYPE_MAP.get(dto.getTargetType()), dto.getTargetId(), dto.getReasonType(), report.getEvidenceImages());
+        log.info("[举报] 用户{}举报了{}(id={}), 原因类型={}", reporterId, TARGET_TYPE_MAP.get(dto.getTargetType()), dto.getTargetId(), dto.getReasonType());
     }
 
     @Override
@@ -210,7 +208,7 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
             notif.put("isRead", 0);
             notif.put("createTime", LocalDateTime.now().toString());
             messageFeignClient.createNotification(notif);
-            log.info("[通知] 已发送给userId={}: {}", userId, title);
+            log.debug("[通知] 已发送给userId={}: {}", userId, title);
         } catch (Exception e) {
             log.error("[通知] 发送失败: userId={}, error={}", userId, e.getMessage());
         }

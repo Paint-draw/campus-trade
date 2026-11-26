@@ -28,7 +28,7 @@ public class NotificationMessageProducer {
         msg.put("content", "你的商品【" + goodsTitle + "】收到了新的评论");
         msg.put("relatedId", goodsId);
         rabbitTemplate.convertAndSend(CommonConstants.NOTIFICATION_EXCHANGE, CommonConstants.NOTIFICATION_KEY, msg);
-        log.info("发送评论通知: receiverId={}, goodsId={}", receiverId, goodsId);
+        log.debug("发送评论通知: receiverId={}, goodsId={}", receiverId, goodsId);
     }
 
     /** 发送评论回复通知 */
@@ -40,7 +40,7 @@ public class NotificationMessageProducer {
         msg.put("content", replyNickname + " 回复了你在【" + goodsTitle + "】下的评论");
         msg.put("relatedId", goodsId);
         rabbitTemplate.convertAndSend(CommonConstants.NOTIFICATION_EXCHANGE, CommonConstants.NOTIFICATION_KEY, msg);
-        log.info("发送评论回复通知: receiverId={}, goodsId={}", receiverId, goodsId);
+        log.debug("发送评论回复通知: receiverId={}, goodsId={}", receiverId, goodsId);
     }
 
     /** 发送评论点赞通知 */
@@ -52,7 +52,7 @@ public class NotificationMessageProducer {
         msg.put("content", "有人赞了你的评论");
         msg.put("relatedId", goodsId);
         rabbitTemplate.convertAndSend(CommonConstants.NOTIFICATION_EXCHANGE, CommonConstants.NOTIFICATION_KEY, msg);
-        log.info("发送评论点赞通知: receiverId={}, commentId={}", receiverId, commentId);
+        log.debug("发送评论点赞通知: receiverId={}, commentId={}", receiverId, commentId);
     }
 
     /** 发送关注通知 */
@@ -64,6 +64,6 @@ public class NotificationMessageProducer {
         msg.put("content", followerNickname + " 关注了你");
         msg.put("relatedId", receiverId);
         rabbitTemplate.convertAndSend(CommonConstants.NOTIFICATION_EXCHANGE, CommonConstants.NOTIFICATION_KEY, msg);
-        log.info("发送关注通知: receiverId={}", receiverId);
+        log.debug("发送关注通知: receiverId={}", receiverId);
     }
 }

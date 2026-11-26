@@ -28,7 +28,7 @@ public class WebSocketPushService {
         try {
             messagingTemplate.convertAndSendToUser(
                     String.valueOf(receiverId), "/chat", chatMsg);
-            log.info("WebSocket 推送聊天消息: receiverId={}", receiverId);
+            log.debug("WebSocket 推送聊天消息: receiverId={}", receiverId);
         } catch (Exception e) {
             log.error("WebSocket 推送聊天消息失败: receiverId={}", receiverId, e);
         }
@@ -48,7 +48,7 @@ public class WebSocketPushService {
 
             messagingTemplate.convertAndSendToUser(
                     String.valueOf(userId), "/notification", data);
-            log.info("WebSocket 推送通知: userId={}, type={}", userId, notification.getType());
+            log.debug("WebSocket 推送通知: userId={}, type={}", userId, notification.getType());
         } catch (Exception e) {
             log.error("WebSocket 推送通知失败: userId={}", userId, e);
         }

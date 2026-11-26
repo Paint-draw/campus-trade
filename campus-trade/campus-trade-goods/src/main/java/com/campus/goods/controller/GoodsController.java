@@ -59,7 +59,6 @@ public class GoodsController {
             @RequestParam(name = "status", required = false) Integer status,
             @RequestParam(name = "page", defaultValue = "1") Integer page,
             @RequestParam(name = "size", defaultValue = "10") Integer size) {
-        log.info("[商品服务] 查询我的商品, userId={}, status={}, page={}, size={}", userId, status, page, size);
         return Result.success(goodsService.getMyGoods(userId, status, page, size));
     }
 
@@ -128,7 +127,7 @@ public class GoodsController {
                 message.getUserId(), message.getQuantity());
         if (result == null || result <= 0) return Result.fail("库存扣减失败");
         goodsStockService.syncStockToDb(message.getGoodsId());
-        log.info("[库存] 预扣: goodsId={}, orderId={}, 剩余={}", message.getGoodsId(), message.getOrderId(), result);
+        log.debug("[库存] 预扣: goodsId={}, orderId={}, 剩余={}", message.getGoodsId(), message.getOrderId(), result);
         return Result.success(result);
     }
 
@@ -139,7 +138,7 @@ public class GoodsController {
                 message.getGoodsId(), message.getOrderId(), message.getQuantity());
         if (result == null || result <= 0) return Result.fail("库存释放失败");
         goodsStockService.syncStockToDb(message.getGoodsId());
-        log.info("[库存] 释放: goodsId={}, orderId={}, 恢复后={}", message.getGoodsId(), message.getOrderId(), result);
+        log.debug("[库存] 释放: goodsId={}, orderId={}, 恢复后={}", message.getGoodsId(), message.getOrderId(), result);
         return Result.success(result);
     }
 

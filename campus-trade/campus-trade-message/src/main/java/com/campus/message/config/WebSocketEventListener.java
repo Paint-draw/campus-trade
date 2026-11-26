@@ -33,7 +33,7 @@ public class WebSocketEventListener {
             redisTemplate.opsForSet().add(CommonConstants.WS_ONLINE_USERS, userId.toString());
             // 存储sessionId → userId映射，断开时使用
             redisTemplate.opsForValue().set("ws:session:" + sessionId, userId.toString());
-            log.info("WebSocket 连接建立: userId={}, sessionId={}", userId, sessionId);
+            log.debug("WebSocket 连接建立: userId={}, sessionId={}", userId, sessionId);
         }
     }
 
@@ -45,7 +45,7 @@ public class WebSocketEventListener {
             Long userId = Long.valueOf(cached.toString());
             redisTemplate.opsForSet().remove(CommonConstants.WS_ONLINE_USERS, userId.toString());
             redisTemplate.delete("ws:session:" + sessionId);
-            log.info("WebSocket 连接断开: userId={}, sessionId={}", userId, sessionId);
+            log.debug("WebSocket 连接断开: userId={}, sessionId={}", userId, sessionId);
         }
     }
 }

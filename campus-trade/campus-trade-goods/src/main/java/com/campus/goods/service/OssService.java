@@ -50,7 +50,7 @@ public class OssService {
         try {
             ossClient.putObject(ossConfig.getBucketName(), objectName, file.getInputStream());
             String url = ossConfig.getUrlPrefix() + objectName;
-            log.info("OSS上传成功: {}", url);
+            log.debug("OSS上传成功: {}", url);
             return url;
         } catch (IOException e) {
             log.error("OSS上传失败", e);

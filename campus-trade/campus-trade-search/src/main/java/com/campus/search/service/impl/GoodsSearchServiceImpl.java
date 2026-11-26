@@ -47,7 +47,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
             request.source(JSONUtil.toJsonStr(goodsDoc), XContentType.JSON);
             
             restHighLevelClient.index(request, RequestOptions.DEFAULT);
-            log.info("商品添加到ES成功: goodsId={}", goodsDoc.getId());
+            log.debug("商品添加到ES成功: goodsId={}", goodsDoc.getId());
             
         } catch (IOException e) {
             log.error("商品添加到ES失败", e);
@@ -63,7 +63,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
             request.upsert(JSONUtil.toJsonStr(goodsDoc), XContentType.JSON);
             
             restHighLevelClient.update(request, RequestOptions.DEFAULT);
-            log.info("商品更新到ES成功: goodsId={}", goodsDoc.getId());
+            log.debug("商品更新到ES成功: goodsId={}", goodsDoc.getId());
             
         } catch (IOException e) {
             log.error("商品更新到ES失败", e);
@@ -76,7 +76,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         try {
             DeleteRequest request = new DeleteRequest(INDEX_NAME, goodsId.toString());
             restHighLevelClient.delete(request, RequestOptions.DEFAULT);
-            log.info("商品从ES删除成功: goodsId={}", goodsId);
+            log.debug("商品从ES删除成功: goodsId={}", goodsId);
             
         } catch (IOException e) {
             log.error("商品从ES删除失败", e);

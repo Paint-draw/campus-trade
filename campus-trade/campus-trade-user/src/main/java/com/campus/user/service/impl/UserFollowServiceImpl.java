@@ -90,7 +90,7 @@ public class UserFollowServiceImpl extends ServiceImpl<UserFollowMapper, UserFol
             log.error("发送关注通知MQ失败: followerId={}, followeeId={}", followerId, followeeId, e);
         }
 
-        log.info("关注成功: {} -> {}", followerId, followeeId);
+        log.debug("关注成功: {} -> {}", followerId, followeeId);
     }
 
     @Override
@@ -107,7 +107,7 @@ public class UserFollowServiceImpl extends ServiceImpl<UserFollowMapper, UserFol
 
         // 更新Redis缓存
         updateRedisFollowCache(followerId, followeeId, false);
-        log.info("取消关注: {} -> {}", followerId, followeeId);
+        log.debug("取消关注: {} -> {}", followerId, followeeId);
     }
 
     @Override

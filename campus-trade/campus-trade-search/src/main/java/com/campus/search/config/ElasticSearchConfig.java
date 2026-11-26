@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ElasticSearchConfig {
 
-    @Value("${elasticsearch.host:192.168.62.134}")
+    @Value("${elasticsearch.host:127.0.0.1}")
     private String host;
 
     @Value("${elasticsearch.port:9200}")

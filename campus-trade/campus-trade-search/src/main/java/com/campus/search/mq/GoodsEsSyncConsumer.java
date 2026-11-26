@@ -41,22 +41,16 @@ public class GoodsEsSyncConsumer {
         try {
             // 从消息体中获取JSON字符串
             String jsonBody = new String(message.getBody(), StandardCharsets.UTF_8);
-            log.info("收到商品 ES 同步消息: {}", jsonBody);
-            
+
             // 手动反序列化为本地 GoodsSyncMessage 类型
             syncMessage = JSONUtil.toBean(jsonBody, GoodsSyncMessage.class);
-
-            log.info("解析消息成功: goodsId={}, type={}", 
-                    syncMessage.getGoodsId(), syncMessage.getType());
 
             // 处理消息
             processGoodsMessage(syncMessage);
 
             // 手动确认消息
             channel.basicAck(deliveryTag, false);
-            log.info("商品 ES 同步消息处理成功: goodsId={}, type={}", 
-                    syncMessage.getGoodsId(), syncMessage.getType());
-            
+
         } catch (Exception e) {
             if (syncMessage != null) {
                 log.error("处理商品 ES 同步消息失败: goodsId={}, type={}", 
@@ -93,20 +87,17 @@ public class GoodsEsSyncConsumer {
                 // 新增商品到 ES
                 GoodsDoc insertDoc = convertToGoodsDoc(message);
                 goodsSearchService.addGoods(insertDoc);
-                log.info("商品新增到 ES 成功: goodsId={}", goodsId);
                 break;
                 
             case "UPDATE":
                 // 更新 ES 中的商品
                 GoodsDoc updateDoc = convertToGoodsDoc(message);
                 goodsSearchService.updateGoods(updateDoc);
-                log.info("商品更新到 ES 成功: goodsId={}", goodsId);
                 break;
                 
             case "DELETE":
                 // 从 ES 删除商品
                 goodsSearchService.deleteGoods(goodsId);
-                log.info("商品从 ES 删除成功: goodsId={}", goodsId);
                 break;
                 
             default:

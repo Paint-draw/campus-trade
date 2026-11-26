@@ -21,7 +21,7 @@ public class RedisHealthChecker implements CommandLineRunner {
         try {
             stringRedisTemplate.opsForValue().set("health:check", "1");
             stringRedisTemplate.delete("health:check");
-            log.info("Redis 连接正常");
+            log.debug("Redis 连接正常");
         } catch (Exception e) {
             log.error("Redis 连接失败，请检查 Redis 是否启动及配置是否正确: {}", e.getMessage());
         }

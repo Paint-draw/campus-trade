@@ -22,7 +22,7 @@ public class ElasticsearchIndexInitializer {
     @Resource
     private RestHighLevelClient restHighLevelClient;
 
-    @Value("${elasticsearch.host:192.168.62.134}")
+    @Value("${elasticsearch.host:127.0.0.1}")
     private String host;
 
     @Value("${elasticsearch.port:9200}")
@@ -39,27 +39,22 @@ public class ElasticsearchIndexInitializer {
     @Bean
     public ElasticsearchIndexInitializer initGoodsIndex() {
         try {
-            log.info("开始初始化 Elasticsearch 索引...");
-            log.info("ES 服务器: {}: {}", host, port);
-            
             // 检查 ES 连接
             boolean ping = restHighLevelClient.ping(RequestOptions.DEFAULT);
             if (!ping) {
                 log.error("无法连接到 Elasticsearch 服务器: {}:{}", host, port);
                 return this;
             }
-            log.info("Elasticsearch 连接成功");
-            
+
             // 检查索引是否已存在
             GetIndexRequest getRequest = new GetIndexRequest(INDEX_NAME);
             boolean exists = restHighLevelClient.indices().exists(getRequest, RequestOptions.DEFAULT);
-            
+
             if (exists) {
-                log.info("ES索引 {} 已存在，跳过初始化", INDEX_NAME);
+                log.debug("ES索引 {} 已存在，跳过初始化", INDEX_NAME);
                 return this;
             }
 
-            log.info("开始创建 ES索引 {}...", INDEX_NAME);
 
             // 创建索引
             CreateIndexRequest createRequest = new CreateIndexRequest(INDEX_NAME);

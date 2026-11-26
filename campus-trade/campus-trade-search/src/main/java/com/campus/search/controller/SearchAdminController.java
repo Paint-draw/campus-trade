@@ -62,7 +62,6 @@ public class SearchAdminController {
             }
 
             String message = String.format("初始化完成: 成功 %d 条，失败 %d 条", successCount, failCount);
-            log.info(message);
             return Result.success(message);
             
         } catch (Exception e) {

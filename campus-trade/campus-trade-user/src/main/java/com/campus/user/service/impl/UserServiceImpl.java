@@ -198,7 +198,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             // 上传到OSS
             ossClient.putObject(bucketName, objectName, file.getInputStream());
             String url = urlPrefix + objectName;
-            log.info("头像上传成功, userId: {}, url: {}", userId, url);
+            log.debug("头像上传成功, userId: {}, url: {}", userId, url);
 
             // 更新用户头像URL
             user.setAvatar(url);

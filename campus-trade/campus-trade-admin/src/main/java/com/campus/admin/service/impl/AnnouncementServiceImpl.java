@@ -53,7 +53,6 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
 
         // 仅当status=1(已发布)时推送通知
         if (dto.getStatus() != null && dto.getStatus() == 1) {
-            log.info("[公告通知] 公告状态=1，触发推送");
             sendNotifyToAll("平台公告", ann.getTitle(), ann.getId());
         }
     }
@@ -113,7 +112,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<SystemAnnouncementMappe
         log.info("[公告通知] 开始推送, title={}", title);
         try {
             List<Long> userIds = userFeignClient.getSystemNotifyEnabledUsers().getData();
-            log.info("[公告通知] 查询到 {} 位用户开启系统通知", userIds == null ? 0 : userIds.size());
+            log.debug("[公告通知] 查询到 {} 位用户开启系统通知", userIds == null ? 0 : userIds.size());
             if (userIds == null || userIds.isEmpty()) {
                 log.warn("[公告通知] 无用户订阅系统通知，跳过推送");
                 return;

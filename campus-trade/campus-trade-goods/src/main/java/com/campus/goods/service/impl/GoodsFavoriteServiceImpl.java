@@ -82,7 +82,7 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
         // Redis
         redisTemplate.opsForValue().increment(CommonConstants.FAVORITE_COUNT_KEY + goodsId);
         redisTemplate.opsForSet().add(CommonConstants.USER_FAVORITE_KEY + userId, goodsId.toString());
-        log.info("收藏成功: userId={}, goodsId={}", userId, goodsId);
+        log.debug("收藏成功: userId={}, goodsId={}", userId, goodsId);
     }
 
     @Override
@@ -102,7 +102,7 @@ public class GoodsFavoriteServiceImpl extends ServiceImpl<GoodsFavoriteMapper, G
         // Redis
         redisTemplate.opsForValue().decrement(CommonConstants.FAVORITE_COUNT_KEY + goodsId);
         redisTemplate.opsForSet().remove(CommonConstants.USER_FAVORITE_KEY + userId, goodsId.toString());
-        log.info("取消收藏: userId={}, goodsId={}", userId, goodsId);
+        log.debug("取消收藏: userId={}, goodsId={}", userId, goodsId);
     }
 
     @Override
